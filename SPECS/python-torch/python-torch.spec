@@ -539,6 +539,7 @@ PYTHONDONTWRITEBYTECODE=1 \
 
 %files -f %{pyproject_files}
 %doc README.md NOTICE
+%{_bindir}/torchfrtrace
 %{_bindir}/torchrun
 
 %files devel
