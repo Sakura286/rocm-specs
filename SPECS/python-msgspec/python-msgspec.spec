@@ -7,13 +7,13 @@
 %global pypi_name msgspec
 
 Name:           python-%{pypi_name}
-Version:        0.19.0
+Version:        0.23.0
 Release:        %autorelease
 Summary:        Fast serialization and validation library
 License:        BSD-3-Clause
-URL:            https://jcristharif.com/msgspec/
-#!RemoteAsset:  sha256:33961077a37830c54fa3108bd226a9d7a09b91ff82ef7b976a371039b54b6bc7
-Source0:        https://github.com/jcrist/%{pypi_name}/archive/refs/tags/%{version}/%{pypi_name}-%{version}.tar.gz
+URL:            https://msgspec.dev/
+#!RemoteAsset:  sha256:a0d57d3ca7734542eb6861e72d974ab051e6cf73ea6b01b263f77170593362be
+Source0:        https://files.pythonhosted.org/packages/source/m/%{pypi_name}/%{pypi_name}-%{version}.tar.gz
 BuildSystem:    pyproject
 
 BuildOption(install):  %{pypi_name}
@@ -22,7 +22,8 @@ BuildRequires:  pyproject-rpm-macros
 BuildRequires:  pkgconfig(python3)
 BuildRequires:  python3-devel
 BuildRequires:  python3dist(pip)
-BuildRequires:  python3dist(setuptools)
+BuildRequires:  python3dist(setuptools) >= 80
+BuildRequires:  python3dist(setuptools-scm) >= 8
 BuildRequires:  python3dist(wheel)
 
 Provides:       python3-%{pypi_name} = %{version}-%{release}
@@ -35,6 +36,32 @@ JSON, MessagePack, YAML, and TOML.
 
 %generate_buildrequires
 %pyproject_buildrequires
+
+%check -a
+# Check typed MessagePack decoding of nested dataclasses used by vLLM.
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} - <<'PYTHON'
+from dataclasses import dataclass
+
+import msgspec
+
+
+@dataclass
+class Addresses:
+    inputs: list[str]
+    outputs: list[str]
+    coordinator: str | None = None
+
+
+@dataclass
+class Handshake:
+    addresses: Addresses
+    parallel_config: dict[str, int | str | list[int]]
+
+
+value = Handshake(Addresses(["in"], ["out"]), {"rank": 0, "ranks": [0, 1]})
+payload = msgspec.msgpack.encode(value)
+assert msgspec.msgpack.decode(payload, type=Handshake) == value
+PYTHON
 
 %files -f %{pyproject_files}
 %doc README.md
