@@ -104,7 +104,8 @@ Requires:       ninja
 Requires:       python3dist(uvloop)
 %if %{with rocm}
 Requires:       (python-torch-rocm >= %{torch_abi} with python-torch-rocm < %{torch_next_abi})
-Requires:       python3dist(triton) = 3.9.0
+# Python distribution provides omit trailing zeros in the version.
+Requires:       python3dist(triton) = 3.9
 Requires:       amdsmi
 %else
 Requires:       (python3dist(torch) >= %{torch_abi} with python3dist(torch) < %{torch_next_abi})
