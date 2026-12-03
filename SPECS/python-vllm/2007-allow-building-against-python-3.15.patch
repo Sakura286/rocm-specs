@@ -24,7 +24,7 @@ index a22a701..c609829 100644
  #
 -set(PYTHON_SUPPORTED_VERSIONS "3.10" "3.11" "3.12" "3.13" "3.14")
 +set(PYTHON_SUPPORTED_VERSIONS "3.10" "3.11" "3.12" "3.13" "3.14" "3.15")
- 
+
  # Supported AMD GPU architectures.
  set(HIP_SUPPORTED_ARCHS "gfx906;gfx908;gfx90a;gfx942;gfx950;gfx1250;gfx1030;gfx1100;gfx1101;gfx1102;gfx1103;gfx1150;gfx1151;gfx1152;gfx1153;gfx1200;gfx1201")
 diff --git a/pyproject.toml b/pyproject.toml
@@ -38,7 +38,7 @@ index 954df4c..edcbfe2 100644
 -requires-python = ">=3.10,<3.15"
 +requires-python = ">=3.10,<3.16"
  dynamic = [ "version", "dependencies", "optional-dependencies"]
- 
+
  [project.urls]
 diff --git a/requirements/common.txt b/requirements/common.txt
 index 37177b6..d19894a 100644
