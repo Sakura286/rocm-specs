@@ -138,7 +138,7 @@ for f in `find %{buildroot}%{python3_sitearch} -name '*.py'`; do
 done
 
 %check -a
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} - <<'PYTHON'
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} -P - <<'PYTHON'
 import torch
 from torchvision.ops import nms
 
