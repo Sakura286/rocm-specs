@@ -108,6 +108,9 @@ Requires:       python3dist(triton) = 3.9.0
 Requires:       amdsmi
 %else
 Requires:       (python3dist(torch) >= %{torch_abi} with python3dist(torch) < %{torch_next_abi})
+# CPU workers run lscpu and compile Inductor kernels against the Torch headers.
+Requires:       (python-torch-devel >= %{torch_abi} with python-torch-devel < %{torch_next_abi})
+Requires:       util-linux
 %endif
 
 %if %{with rocm}
