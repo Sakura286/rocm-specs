@@ -11,8 +11,6 @@
 %global onednn_ver 3.10
 
 %global llvm_maj_ver 22
-%global torch_abi 2.15
-%global torch_next_abi 2.16
 
 %if "%{flavor}" == "rocm"
 %bcond rocm 1
@@ -87,7 +85,7 @@ BuildRequires:  hipcc
 BuildRequires:  libstdc++-devel
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
-BuildRequires:  (python-torch-rocm-devel >= %{torch_abi} with python-torch-rocm-devel < %{torch_next_abi})
+BuildRequires:  python-torch-rocm-devel
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
@@ -97,20 +95,19 @@ BuildRequires:  roctracer-devel
 BuildRequires:  cmake(sleef)
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(numa)
-BuildRequires:  (python-torch-devel >= %{torch_abi} with python-torch-devel < %{torch_next_abi})
+BuildRequires:  python-torch-devel
 %endif
 
 Requires:       ninja
 Requires:       python3dist(uvloop)
 %if %{with rocm}
-Requires:       (python-torch-rocm >= %{torch_abi} with python-torch-rocm < %{torch_next_abi})
-# Python distribution provides omit trailing zeros in the version.
-Requires:       python3dist(triton) = 3.9
+Requires:       python-torch-rocm
+Requires:       python3dist(triton)
 Requires:       amdsmi
 %else
-Requires:       (python3dist(torch) >= %{torch_abi} with python3dist(torch) < %{torch_next_abi})
+Requires:       python3dist(torch)
 # CPU workers run lscpu and compile Inductor kernels against the Torch headers.
-Requires:       (python-torch-devel >= %{torch_abi} with python-torch-devel < %{torch_next_abi})
+Requires:       python-torch-devel
 Requires:       util-linux
 %endif
 
@@ -147,8 +144,6 @@ Conflicts:      python-%{srcname}-rocm
 # Adjust CPU backend for openRuyi's OpenMP path
 2006-CPU-backend-OpenMP-path.patch
 %endif
-# Enable Python 3.15 for the openRuyi dependency set.
-# https://github.com/vllm-project/vllm/issues/60467
 2007-allow-building-against-python-3.15.patch
 
 %description
