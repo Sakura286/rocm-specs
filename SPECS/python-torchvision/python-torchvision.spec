@@ -38,11 +38,11 @@ BuildSystem:    pyproject
 
 BuildOption(prep):  -n vision-%{version}
 BuildOption(install):  %{srcname}
-# torchvision.image_stable is a torch operator .so, not a Python extension module; skip import check
+# image_stable and _C_stable are torch operator libraries loaded via
+# torch.ops.load_library, not Python extension modules; skip import checks.
 BuildOption(check):  -e '%{srcname}.image_stable'
-BuildOption(check):  -e '%{srcname}.io.video'
-# The stable operator library is loaded through torch.ops.load_library.
 BuildOption(check):  -e '%{srcname}._C_stable'
+BuildOption(check):  -e '%{srcname}.io.video'
 
 BuildRequires:  ninja
 BuildRequires:  pkgconfig(libjpeg)
@@ -61,7 +61,6 @@ BuildRequires:  python3dist(setuptools)
 BuildRequires:  python3dist(wheel)
 %if %{with test}
 BuildRequires:  python3dist(pytest)
-BuildRequires:  python3dist(requests)
 %endif
 %if %{with rocm}
 BuildRequires:  clang(major) = %{llvm_maj_ver}
