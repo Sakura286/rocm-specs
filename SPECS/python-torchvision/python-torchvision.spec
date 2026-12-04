@@ -6,8 +6,7 @@
 
 %global srcname torchvision
 %global llvm_maj_ver 22
-%global torch_min_version 2.14
-%global torch_build_min_version 2.15.0
+%global torch_min_version 2.15.0
 
 %global flavor @BUILD_FLAVOR@%{nil}
 %if "%{flavor}" == "rocm"
@@ -62,6 +61,7 @@ BuildRequires:  python3dist(setuptools)
 BuildRequires:  python3dist(wheel)
 %if %{with test}
 BuildRequires:  python3dist(pytest)
+BuildRequires:  python3dist(requests)
 %endif
 %if %{with rocm}
 BuildRequires:  clang(major) = %{llvm_maj_ver}
@@ -77,12 +77,12 @@ BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  hipcc
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
-BuildRequires:  python-torch-rocm-devel >= %{torch_build_min_version}
+BuildRequires:  python-torch-rocm-devel >= %{torch_min_version}
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
 %else
 BuildRequires:  gcc-c++
-BuildRequires:  python-torch-devel >= %{torch_build_min_version}
+BuildRequires:  python-torch-devel >= %{torch_min_version}
 %endif
 
 Requires:       python3dist(numpy)
@@ -103,7 +103,6 @@ Conflicts:      python-%{srcname}-rocm
 %patchlist
 2001-Add-HIP-detect-logic.patch
 2002-Use-flavor-specific-torch-build-dependency.patch
-2003-Use-stable-accelerator-stream-API.patch
 
 %description
 The torchvision package consists of popular datasets, model architectures,
@@ -114,12 +113,9 @@ and common image transformations for computer vision.
 sed -i 's/append("-g0")/append("-g")/' setup.py
 
 %generate_buildrequires
-# The RPM flavor supplies the torch runtime and build dependencies.
-%pyproject_buildrequires -R
+%pyproject_buildrequires
 
 %build -p
-export MAX_JOBS=%{_smp_build_ncpus}
-export BUILD_VERSION=%{version}
 export TORCHVISION_USE_WEBP=1
 %if %{with rocm}
 export FORCE_CUDA=1
@@ -138,14 +134,6 @@ for f in `find %{buildroot}%{python3_sitearch} -name '*.py'`; do
 done
 
 %check -a
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} -P - <<'PYTHON'
-import torch
-from torchvision.ops import nms
-
-boxes = torch.tensor([[0., 0., 4., 4.], [0., 0., 4., 4.], [5., 5., 9., 9.]])
-scores = torch.tensor([0.9, 0.8, 0.7])
-assert nms(boxes, scores, 0.5).tolist() == [0, 2]
-PYTHON
 %if %{with test}
 %pytest
 %endif

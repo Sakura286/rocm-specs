@@ -1,4 +1,4 @@
-From c380725c6bf685a66155cb351b26c8e543a65ad9 Mon Sep 17 00:00:00 2001
+From 0aa3f67d6f2764054af960115a19165a91096e3e Mon Sep 17 00:00:00 2001
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
 Date: Thu, 20 Aug 2026 18:49:42 +0800
 Subject: [PATCH] Add HIP version detection
@@ -8,7 +8,7 @@ Subject: [PATCH] Add HIP version detection
  1 file changed, 3 insertions(+)
 
 diff --git a/torchvision/csrc/vision_stable.cpp b/torchvision/csrc/vision_stable.cpp
-index 6cd289d..f834126 100644
+index 9342274..64dedc1 100644
 --- a/torchvision/csrc/vision_stable.cpp
 +++ b/torchvision/csrc/vision_stable.cpp
 @@ -16,6 +16,7 @@
