@@ -85,7 +85,7 @@ BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  pkgconfig(python3)
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  pkgconfig(z3)
-BuildRequires:  (python3dist(apache-tvm-ffi) >= 0.1.12 with python3dist(apache-tvm-ffi) < 0.1.13)
+BuildRequires:  python3dist(apache-tvm-ffi)
 BuildRequires:  python3dist(cloudpickle)
 BuildRequires:  python3dist(ml-dtypes)
 BuildRequires:  python3dist(numpy)
@@ -106,10 +106,10 @@ Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
 %python_provide python3-%{srcname}
 
 %patchlist
-# Keep the Python DictAttrs property compatible with the reflected C++ field.
+# Fix DictAttrs.__dict__ compatibility with tvm-ffi 0.1.12.
 # https://github.com/tile-ai/tvm/pull/60
 1000-backport-tvm-dictattrs-ffi-compatibility.patch
-# Preserve instance storage for derived TVM visitors.
+# Add __dict__/__weakref__ to TVMDerivedObject.__slots__ for tvm-ffi 0.1.12.
 # https://github.com/apache/tvm/pull/18938
 1001-backport-tvm-derived-object-slots.patch
 # Use the TVM FFI 0.1.12 series shipped by openRuyi.
@@ -125,7 +125,7 @@ Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
 # the command-line cache is populated; honor the spec's OFF choice instead of
 # trying to build the missing libbacktrace submodule.
 2005-honor-tvm-ffi-libbacktrace-off.patch
-# Use Python's public API to evaluate TileLang's forward references.
+# Use typing.evaluate_forward_ref instead of private _eval_type for Python 3.15.
 2006-use-public-forward-ref-api.patch
 
 %description
