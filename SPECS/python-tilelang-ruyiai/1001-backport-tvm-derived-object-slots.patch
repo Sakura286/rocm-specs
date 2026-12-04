@@ -1,0 +1,25 @@
+From 493c7308101f803ecca40e07ea3eb8b5aaaf862a Mon Sep 17 00:00:00 2001
+From: tqchen <tianqi.tchen@gmail.com>
+Date: Thu, 26 Mar 2026 12:22:12 +0000
+Subject: [PATCH] Backport TVM derived object slots for newer FFI
+
+Backport the runtime/support.py hunk from apache/tvm#18938, commit de81d8fac7f3e7ab287d75ddebf44749df8f9c0b. Derived visitors need instance storage for _inst and weak references when the FFI base class enforces slots.
+---
+ 3rdparty/tvm/python/tvm/runtime/support.py | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/3rdparty/tvm/python/tvm/runtime/support.py b/3rdparty/tvm/python/tvm/runtime/support.py
+index 07145a7..73876c1 100644
+--- a/3rdparty/tvm/python/tvm/runtime/support.py
++++ b/3rdparty/tvm/python/tvm/runtime/support.py
+@@ -150,8 +150,10 @@ def derived_object(cls: Type[T]) -> Type[T]:
+
+     class TVMDerivedObject(metadata["cls"]):  # type: ignore
+         """The derived object to avoid cyclic dependency."""
+
++        __slots__ = ("__dict__", "__weakref__",)
++
+         _cls = cls
+         _type = "TVMDerivedObject"
+
+         def __init__(self, *args, **kwargs):

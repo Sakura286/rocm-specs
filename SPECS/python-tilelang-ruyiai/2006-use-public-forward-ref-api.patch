@@ -1,0 +1,40 @@
+From a204d3b9568b1ecadc0b39e35a04edb7e906b344 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Fri, 4 Dec 2026 17:41:14 +0800
+Subject: [PATCH] Use the public forward-ref API on Python 3.14 and later
+
+Python 3.15 makes the type_params argument to typing._eval_type mandatory. Use typing.evaluate_forward_ref with the original function as owner and retain the closure namespaces used by TileLang annotations. Keep the existing evaluation path for older Python versions.
+
+Upstream discussion: https://github.com/tile-ai/tilelang/issues/2202
+---
+ tilelang/language/eager/builder.py | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/tilelang/language/eager/builder.py b/tilelang/language/eager/builder.py
+index c579fd9..41a6ad0 100644
+--- a/tilelang/language/eager/builder.py
++++ b/tilelang/language/eager/builder.py
+@@ -827,7 +827,10 @@ def macro(func: Callable[_P, _T] = None) -> Macro[_P, _T]:
+     return impl(func) if func is not None else impl
+
+
+-from typing import _eval_type
++if sys.version_info >= (3, 14):
++    from typing import evaluate_forward_ref
++else:
++    from typing import _eval_type
+ import re
+
+
+@@ -887,7 +890,10 @@ def get_type_hints(func):
+                 value = ForwardRef(value, module=func.__module__)
+             else:
+                 value = ForwardRef(value, is_argument=True)
+-            hints[name] = _eval_type(value, globalns=globalns, localns=localns)
++            if sys.version_info >= (3, 14):
++                hints[name] = evaluate_forward_ref(value, owner=func, globals=globalns, locals=localns)
++            else:
++                hints[name] = _eval_type(value, globalns=globalns, localns=localns)
+         else:
+             hints[name] = value
+     return hints

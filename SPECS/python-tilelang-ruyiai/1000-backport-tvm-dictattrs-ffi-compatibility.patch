@@ -1,0 +1,44 @@
+From 851da1034af076530d1df6b4b4c2bcf7a7cd0ce7 Mon Sep 17 00:00:00 2001
+From: Chaofan Lin <chaosfunc@gmail.com>
+Date: Tue, 28 Jul 2026 20:17:57 +0800
+Subject: [PATCH] Backport TVM DictAttrs compatibility with TVM FFI 0.1.12
+
+Backport the DictAttrs property and regression assertion from TileLang/tvm#60 (8df8ebd61659505dd7005f4820b030e983e2c005). This older TVM snapshot has no duplicate AccessPath or AccessStep repr registration.
+---
+ 3rdparty/tvm/python/tvm/ir/attrs.py           | 10 ++++++++++
+ 3rdparty/tvm/tests/python/ir/test_ir_attrs.py |  1 +
+ 2 files changed, 11 insertions(+)
+
+diff --git a/3rdparty/tvm/python/tvm/ir/attrs.py b/3rdparty/tvm/python/tvm/ir/attrs.py
+index fb408cd..3a3e036 100644
+--- a/3rdparty/tvm/python/tvm/ir/attrs.py
++++ b/3rdparty/tvm/python/tvm/ir/attrs.py
+@@ -77,6 +77,16 @@ class Attrs(Object):
+ class DictAttrs(Attrs):
+     """Dictionary attributes."""
+
++    @property
++    def __dict__(self):
++        """Return the underlying key-value map as a Python dict.
++
++        Defining this property explicitly prevents tvm_ffi from trying to
++        install the reflected C++ field named ``__dict__``.  Python reserves
++        that class attribute, so installing it via ``setattr`` fails.
++        """
++        return dict(self._dict())
++
+     def _dict(self):
+         """Get internal dict"""
+         return _ffi_api.DictAttrsGetDict(self)
+diff --git a/3rdparty/tvm/tests/python/ir/test_ir_attrs.py b/3rdparty/tvm/tests/python/ir/test_ir_attrs.py
+index 9050690..f6b431a 100644
+--- a/3rdparty/tvm/tests/python/ir/test_ir_attrs.py
++++ b/3rdparty/tvm/tests/python/ir/test_ir_attrs.py
+@@ -50,6 +50,7 @@ def test_dict_attrs():
+     assert len(dattr) == 4
+     assert len([x for x in dattr.keys()]) == 4
+     assert len(dattr.items()) == 4
++    assert dattr.__dict__ == {"x": 1, "y": 10, "name": "xyz", "padding": [0, 0]}
+
+
+ def test_attrs_equal():
