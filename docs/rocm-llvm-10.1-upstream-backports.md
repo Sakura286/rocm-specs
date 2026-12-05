@@ -50,8 +50,6 @@
 
 本地 x86_64 使用系统 LLVM 24 重新构建 device-libs 并通过全部 33 项 CTest，包含恢复的两个完整 `lgamma_r` 测试（`device-ctest-final.log`）。这是本地诊断构建，不替代 OBS 或 riscv64 验证。诊断链接器使用 `--allow-shlib-undefined` 跨过宿主旧 glibc 的符号检查，运行时加载隔离目录内的 openRuyi 库；正式 SPEC 不使用该参数。早期失败日志（依赖未构建、IR 名称丢弃、CMake 参数转发）均保留。
 
-旧 OBS revision 11 的 x86_64 结果只作为实验对照，不能替代删除 `2005` 后的新构建验证。新配方必须重新完成 x86_64 快速验证，再以 riscv64 构建、实际 RPM 和功能测试作最终验收。当前进度以[持续计划](rocm-10.1.0-port-plan.md)为准。
+旧 OBS revision 11 的 x86_64 结果（srcmd5 见 `tmp/rocm10-rocm-llvm/audit.json`，以及旧 RPM 上 96 条 ISA parsing 局部检查日志 `tmp/rocm10-rocm-llvm/upstream-review/parse-isa-full-local.log`）只作为实验对照，不能替代删除 `2005` 后的新构建验证。首轮上游回移（`a824c7c`，OBS revision 12）在 x86_64 通过 device-libs 33/33、COMGR CTest 39/39 和 unit 310/310；lit 仅 generic gfx12.5 的新增 XNACK 预期失败，补齐上游后续提交 `1009` 后进入 revision 13。
 
-首轮上游回移（`a824c7c`，OBS revision 12）在 x86_64 通过 device-libs 33/33、COMGR CTest 39/39 和 unit 310/310；lit 仅 generic gfx12.5 的新增 XNACK 预期失败。补齐上游后续提交 `1009`；96 条 ISA parsing 命令在旧 RPM 上的局部验证通过，新 RPM 的完整测试仍以接下来的 OBS 构建为准。
-
-补齐后的 `a09779d` / OBS revision 13 在 x86_64 全部通过：device-libs 33/33、COMGR CTest 39/39、unit 310/310、lit 177 pass / 27 unsupported / 1 xfail；日志 `upstream-review/x86-rev13-current-2.log`。当前仍在签名，实际 RPM 验证与 riscv64 最终验收尚未完成。另用当前 x86_64 Clang 原始 postopt 路径和现有 10.1 设备库完成 `cbrt` / `printf` kernel 编译、链接，代码对象无未解析符号（`native-device-link-x86_64/`）；此诊断不代替新 RPM 验收，也不代表 GPU 执行验证。
+补齐后的 `a09779d` / OBS revision 13（srcmd5 `f6f951edbfadbccc2e57624d1fd9904d`，RPM `10.1.0-13.1.nor`）已完成 x86_64 与 riscv64 双架构验收：device-libs 33/33、COMGR CTest 39/39、unit 310/310、lit 177 pass / 27 unsupported / 1 xfail。两架构实际 RPM 的 COMGR、嵌入 libc++、缓存、hipcc gfx1100 编译和无未定义符号检查，以及 CMake 下游导入／运行均通过；riscv64 在 `sh-plct-sg2044` 原生执行，RPM 校验值与下载产物一致。日志：`upstream-review/x86-rev13-current-2.log`、`tmp/rocm10-rocm-llvm/upstream-review/build-final-{x86_64,riscv64}.log`、`artifact-final-x86_64.log`、`riscv64-validation/`。另用当前 x86_64 Clang 原始 postopt 路径和 10.1 设备库完成的 `cbrt` / `printf` kernel 编译链接（`native-device-link-x86_64/`）为诊断，不替代新 RPM 验收，也不代表 GPU 执行验证。当前进度以[持续计划](rocm-10.1.0-port-plan.md)和[全栈进度](rocm-10.1.0-stack-status.md)为准。

@@ -1,6 +1,6 @@
 # ROCm 10.1.0 全栈进度
 
-本任务包括原有 33 个 ROCm 源码包，并补入 10.1 新依赖 rocm-stinkytofu，共 34 个；此前新增的 LLVM 24 支持包 rocm-clang 已于 2026-11-14 按用户指示删除，三个受影响包改为各自包内修复，见下方“决策修正”。基础包阶段已完成，持续推进剩余组件；x86_64 是快速验证，riscv64 是最终验收。构建成功与实际 RPM 功能验证分别记录；用户已明确本阶段先完成无 GPU 验证；GPU 运算另列为未验证。
+本任务包括原有 33 个 ROCm 源码包，并补入 10.1 新依赖 rocm-stinkytofu，共 34 个；此前新增的 LLVM 24 支持包 rocm-clang 已于 2026-11-14 按用户指示删除，三个受影响包改为各自包内修复，见下方“决策修正”。基础包阶段已完成；34 包已于 2026-11-15 完成双架构无 GPU 验收；x86_64 是快速验证，riscv64 是最终验收。构建成功与实际 RPM 功能验证分别记录；用户已明确本阶段先完成无 GPU 验证；GPU 运算另列为未验证。
 
 源码统一基线：rocm-systems `therock-10.1` → `7da43026e4f2ef7600433c38c820732f7a205d22`；rocm-libraries → `39d8d60365d2272a5366f76ccb3bfba24b219eaf`。TheRock 固定 half `207ee58595a64b5c4a70df221f1e6e704b807811`（与旧配方相同），HIPIFY `0e051929fe80ccc0af6dc194ddb990aa82eec97d`。归档校验值逐包核实并记入 SPEC。`rocm-bandwidth-test` 不在 systems 10.1 发布中，也无 therock-10.1 标签；采用独立仓库最新标签 `rocm-7.2.4` 的固定提交 `06dd9df114855ed2dc38cd731ad214066a62d6da`（从旧 6.4.2 升级），RPM 保留其真实发布版本 7.2.4，依赖 10.1.0 HSA。上游证据与实验目录：工作区 `tmp/rocm10-stack/`。
 
@@ -43,7 +43,7 @@
 | rocthrust | 本阶段无 GPU 验证通过 | succeeded；transform 离线 gfx1100/1200 | succeeded；transform 离线 gfx1100/1200 |
 | roctracer | 本阶段无 GPU 验证通过 | succeeded；CMake/版本 API | succeeded；CMake/版本 API |
 
-表格状态采集时间：2026-11-14T23:21:00+00:00；下方追加记录保留历史诊断。
+表格状态采集时间：2026-11-15 最终收尾（`rocm-llvm` rev 13，34 包完成双架构无 GPU 验收）；本表是静态快照，继续工作前请用 `osc` 查询 `home:Sakura286:ROCm10` 的实时状态与最新源码修订。下方追加记录保留历史诊断。
 
 ## 2026-11-14 决策修正：删除私有 Clang 前端，三包就地修复
 
@@ -241,12 +241,12 @@
 - 当前实际通过账本为 25/35 双架构。原生 rocSPARSE 与 rocFFT 已解除依赖阻塞并 scheduled，等待 4 个 compliant workers；其余数学库沿依赖链推进。MIOpen x86_64 完整构建已到 687/736，此时仍 building，不提前标记成功。自动实际产物检查继续运行。
 - `finish-miopen-x86.py` 等待当前新构建 succeeded 后执行完整 RPM 远程保留与本机 API 子集检查；结果写 `validation/miopen-consumer-x86_64-result.json`，全过程见 `finish-miopen-x86.log`。本机磁盘余量小，不直接完整解包数据库。`stage-artifacts.py` 现增加实际 host architecture guard，防止未来在 SG 把 x86 产物覆盖到原生测试 root。
 
-### x86_64 全部 35 包已完成快速验证
+### x86_64 全部 35 包已完成快速验证（历史口径，含已删除的 `rocm-clang`）
 
 - MIOpen 10.1.0-9.1 x86_64 完整构建成功；源码 service revision 9 / srcmd5 `e490f52b723efc98b121a5120278ab94`，Git `010d325a4c08d23fbc5e92387147d01402b8f4d4`。实际 RPM 的 CMake 导入、3.6.1 版本 API、tensor descriptor create/set/get/destroy、维度/stride 回读检查通过，见 `validation/miopen-consumer-x86_64.log` / `miopen-consumer-x86_64-result.json`。
 - 完整 runtime/devel RPM 保存在 SG2044 独立 x86 artifacts 目录，校验 digest 后只同步实际库/头文件/CMake/helper 到本机，未完整解包本机不需要的数据库。开发 RPM 大小 1,383,692,234 字节；首次 OBS API 流在约 1.096 GB 中断，API 也忽略 Range。公共发布仓明确支持 206/Content-Range，分 64 MiB 从保留断点续传后完整 RPM digest 通过。原失败日志保留为 `finish-miopen-x86.log`，成功为 `finish-miopen-x86-resumed.log` / `validation/miopen-x86-public-resume.log`。不是源码或 RPM 损坏。
 - `fetch-native-artifacts.py` 对后续 >=1 GiB 的原生产物改用 `download-native-public-range.py`，在 SG 保留文件并验证 64 MiB ranges；发布尚未可见时最多等待 30 分钟，不传输认证凭据。其余实际产物检查继续由 `finish-native-pending.py` 串行执行。
-- 现在 35/35 已通过 x86_64 构建及对应快速功能检查，25/35 已完成双架构无 GPU 验收。仍必须完成余下 10 包原生构建/实际 RPM；rocSPARSE/rocFFT 等待 4 个符合条件的 SG worker。当前这些 worker 正运行主线 ROCm 或 openruyi 的合法任务，不中止或修改它们，不把排队当成构建失败。
+- 历史口径（含已删除的 `rocm-clang`，共 35 包）：35/35 已通过 x86_64 构建及对应快速功能检查，25/35 已完成双架构无 GPU 验收。仍必须完成余下 10 包原生构建/实际 RPM；rocSPARSE/rocFFT 等待 4 个符合条件的 SG worker。当前这些 worker 正运行主线 ROCm 或 openruyi 的合法任务，不中止或修改它们，不把排队当成构建失败。
 
 ### （已废弃，保留历史）选择本实验的 HIP 编译器
 
@@ -302,3 +302,10 @@ rocFFT 源码审计：OBS revision 11 / srcmd5 `24340bdcf743b993d6d22c50ec5cec8a
 - riscv64 构建耗时：rocsparse 2h52m48s（sg2044-0316:8），rocfft 56m16s（sg2044-0317:9），miopen 1h54m35s（sg2044-0316:9）。rocsparse 的 `#!BuildConstraint: hardware:processors 64` 生效（`_buildinfo` 同时含 jobs 32 与 processors 64）。
 - 验收账本：`tmp/rocm10-stack/validation/rework-acceptance.json`（rocfft、miopen、rocsparse 均 `actual_obs_rpm=true`、`gpu_execution=false`）。
 - 未验证项：全部 GPU 数值执行；rocfft 在 riscv64 关闭 RDC 后默认/单边 callback 的运行期行为；MIOpen 数值与训练路径。上述均因无 AMD GPU 而不能在本阶段验证，不得写成已通过。
+
+## 2026-11-15 最终收尾：34 包双架构无 GPU 验收完成
+
+- 删除 `rocm-clang` 后范围为 34 个 ROCm 源码包。全部 34 包均已完成 x86_64 与 riscv64 双架构 OBS 构建及 riscv64 无 GPU 实际 RPM 验收；`rocm-llvm` 对应 revision 13（srcmd5 `f6f951edbfadbccc2e57624d1fd9904d`，RPM `10.1.0-13.1.nor`）。
+- 验收账本：`tmp/rocm10-stack/validation/acceptance-checkpoint.json` 为 35 项历史口径（含已删除的 `rocm-clang`，其中其余 31 包均有双架构验收记录，`miopen` 的 riscv64 条目由下方 rework 账本补齐）；`tmp/rocm10-stack/validation/rework-acceptance.json` 记录 `rocfft` rev12、`miopen` rev10、`rocsparse` rev10 三包最终修订的 riscv64 实际 RPM 验收（`actual_obs_rpm=true`、`gpu_execution=false`）。这三个返工包最终修订的 x86_64 已确认构建通过，其实际 RPM 功能测试证据来自此前修订（`rocfft` rev11、`miopen` rev9 API 子集、`rocsparse` rev7），未对返工最终修订重跑 x86_64 功能测试。
+- 仍未验证：全部 GPU 数值执行；`rocfft` 在 riscv64 关闭 RDC 后默认/单边 callback 的运行期行为；MIOpen 数值与训练路径。这些需在具备 AMD GPU 的环境补测，不得因本阶段无 GPU 验收完成而写成已通过。
+- 本文件为 2026-11-15 静态快照，不是 OBS 实时状态；继续工作前先用 `osc` 查询 `home:Sakura286:ROCm10` 的实际包状态、源码修订和构建结果。

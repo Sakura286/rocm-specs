@@ -14,15 +14,15 @@
 
 ## 当前检查点
 
-基础包阶段已完成：`rocm-cmake` revision 3 与 `rocm-llvm` revision 13 均已在 x86_64 / riscv64 构建、发布并验证实际 RPM。用户明确要求继续升级仓库中全部 ROCm 软件；当前范围为原有 33 个源码包，加上新依赖 rocm-stinkytofu，共 34 个；2026-11-14 已按用户指示删除 rocm-clang 私有前端包，三个受影响包改为包内修复（进行中）；持续清单见[全栈进度](rocm-10.1.0-stack-status.md)。不要在基础包完成或单批提交后停止。
+基础包阶段已完成：`rocm-cmake` revision 3 与 `rocm-llvm` revision 13 均已在 x86_64 / riscv64 构建、发布并验证实际 RPM。用户明确要求继续升级仓库中全部 ROCm 软件；当前范围为原有 33 个源码包，加上新依赖 rocm-stinkytofu，共 34 个；2026-11-14 已按用户指示删除 rocm-clang 私有前端包，三个受影响包改为包内修复并已完成双架构验收；持续清单见[全栈进度](rocm-10.1.0-stack-status.md)。
 
-当前状态（2026-11-15 收尾）：`rocm-clang` 私有前端已删除，范围为 34 个源码包；`rocsparse`、`rocfft`、`miopen` 已在系统 clang 24 下完成 x86_64/riscv64 构建，并通过 riscv64 实际 RPM 无 GPU 验收（rocfft 在 riscv64 关闭 RDC 并把默认 callback 内联进 RTC 内核，回调运行期仍未验证）。证据见[全栈进度](rocm-10.1.0-stack-status.md)末尾的收尾记录。
+当前状态（2026-11-15 最终收尾）：`rocm-clang` 私有前端已删除，范围为 34 个源码包；`rocsparse`、`rocfft`、`miopen` 的包内修复已完成 x86_64/riscv64 构建并通过 riscv64 实际 RPM 无 GPU 验收，连同其余 31 包，全部 34 包均已完成双架构无 GPU 验收（rocfft 在 riscv64 关闭 RDC 并把默认 callback 内联进 RTC 内核，回调运行期仍未验证）。证据见[全栈进度](rocm-10.1.0-stack-status.md)末尾的收尾记录。
 
 `rocm-llvm` 配方 `a09779dd2417790e05fdcf152b5c3a05791eb939`，OBS revision `13` / srcmd5 `f6f951edbfadbccc2e57624d1fd9904d`，实际 RPM `10.1.0-13.1.nor`。两个架构均通过 device-libs CTest 33/33、COMGR CTest 39/39、unit 310/310、lit 177 pass / 27 unsupported / 1 xfail。实际 RPM 的 21 项检查（含 COMGR、嵌入 libc++、缓存、hipcc gfx1100 编译和无未定义符号检查）与 CMake 下游导入／运行、LLVM 24 宏检查均通过。riscv64 在 `sh-plct-sg2044` 原生执行，RPM 校验值与下载产物一致。
 
 证据：工作区 `tmp/rocm10-rocm-llvm/upstream-review/build-final-{x86_64,riscv64}.log`、`artifact-final-x86_64.log`、`cmake-final-x86_64.log`、`riscv64-validation/`；总审计 `tmp/rocm10-rocm-llvm/audit.json`。旧 revision 11 和 custom-patch native-build 均为历史实验，不要恢复其下载／构建流程。
 
-当前全栈检查点（2026-11-14 12:15 UTC）：35/35 已完成 x86_64 构建和对应快速功能验证，33/35 已完成 riscv64 构建与实际 RPM 无 GPU 验收。正式 rocm-clang 13.1、rocFFT/hipFFT、rocSPARSE/hipSPARSE、rocSOLVER/hipSOLVER、hipBLAS 与 hipSPARSELt 均已通过原生实际产物检查。剩余仅 hipBLASLt 与 MIOpen：前者正在 sg2044-0317:9 构建设备库，22 项 true16 CPU 回归通过，汇编内核生成阶段已完成；MIOpen 等待该依赖。实际产物验证控制器持续运行，完整状态、证据及恢复命令见全栈进度的最新检查点，不在此处结束任务。每个包分别记录源码、补丁审查、配方提交、OBS 修订、双架构构建和实际产物验证；GPU 执行能力单独记录，不把无 GPU 的检查表述为完整 GPU 验证。
+历史口径（含已删除的 `rocm-clang`，共 35 包）全栈检查点（2026-11-14 12:15 UTC）：35/35 已完成 x86_64 构建和对应快速功能验证，33/35 已完成 riscv64 构建与实际 RPM 无 GPU 验收。正式 rocm-clang 13.1、rocFFT/hipFFT、rocSPARSE/hipSPARSE、rocSOLVER/hipSOLVER、hipBLAS 与 hipSPARSELt 均已通过原生实际产物检查。剩余仅 hipBLASLt 与 MIOpen：前者正在 sg2044-0317:9 构建设备库，22 项 true16 CPU 回归通过，汇编内核生成阶段已完成；MIOpen 等待该依赖。实际产物验证控制器持续运行，完整状态、证据及恢复命令见全栈进度的最新检查点，不在此处结束任务。每个包分别记录源码、补丁审查、配方提交、OBS 修订、双架构构建和实际产物验证；GPU 执行能力单独记录，不把无 GPU 的检查表述为完整 GPU 验证。
 
 ## 固定边界和目标环境
 
@@ -163,7 +163,11 @@ x86_64 用于快速检查构建、依赖解析及下述核心编译功能并修�
 3. 按检查点中的 OBS 修订和日志路径重新查询在途作业，不因上下文缺失重复创建包、重复推送或无依据触发构建。
 4. 若阶段状态与 Git／OBS 实际状态不同，先补齐证据并修正检查点，再执行明确记录的下一步。
 
-当前下一步：跟踪 OBS revision 11（srcmd5 `2c4acc1c617ce69d8a6b9a3ea1c6c72f`）的 riscv64 调度和构建，取得最新双架构 RPM；在 `ssh sh-plct-sg2044` 的 `/home/openruyi/tmp/rocm10-rocm-llvm/` 运行实际 RPM 检查及 `tests/validate-artifacts.py`、`tests/cmake/` 下游测试。x86_64 已通过实际产物功能验证，本轮只有调度约束变化，但仍复核最新产物。缓存测试需使用脚本直接传入的环境变量，隔离环境内不依赖 env 命令。所有临时内容和日志保留于工作区 `tmp/rocm10-rocm-llvm/`；未启动其余 ROCm 包。
+当前下一步（2026-11-15 后）：本阶段 34 个 ROCm 源码包的双架构无 GPU 验收已随 `rocm-llvm` revision 13（srcmd5 `f6f951edbfadbccc2e57624d1fd9904d`，RPM `10.1.0-13.1.nor`）完成；不存在待跟踪的旧 revision 11 构建。后续工作限于：接入 AMD GPU 后补做 GPU 数值计算，以及 `rocfft` 在 riscv64 关闭 RDC 后的回调运行期行为、MIOpen 数值/训练路径等运行期验证；先在 `ssh sh-plct-sg2044` 或具备 GPU 的环境设计可复现测试，再更新证据。三份文档是静态快照，恢复工作前先用 `osc` 核对 `home:Sakura286:ROCm10` 的实时状态和最新源码修订，不重复触发已完成构建。所有临时内容和日志保留于工作区 `tmp/rocm10-<任务名>/`。
+
+## 历史推进记录（归档）
+
+以下按时间保留 2026-11-13～2026-11-15 的逐轮构建、失败与恢复记录，仅作事实证据索引；当前状态以上方“当前检查点”和[全栈进度](rocm-10.1.0-stack-status.md)的最终收尾为准。日志与产物路径保持原样。
 
 ## rocm-cmake 最终验收记录
 
