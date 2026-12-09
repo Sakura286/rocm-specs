@@ -8,7 +8,7 @@
 # rocThrust's test client is HIP device-test code, need GPU to run
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -28,8 +28,8 @@ URL:            https://github.com/ROCm/rocThrust
 # ./thrust/detail/allocator/allocator_traits.h is dual Apache 2.0 and MIT
 # ./thrust/detail/complex contains BSD 2 clause licensed headers
 License:        Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT
-#!RemoteAsset:  sha256:1b29efe17e3ac506c492176bbedad5de2c245ac2cdbd4e45c891ef920b140196
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocthrust.tar.gz
+#!RemoteAsset:  sha256:4c743b315b27755669cdfbf323edcdc7bb6c6c178a10eefd4358de72c1cee820
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocthrust.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocthrust
@@ -40,7 +40,6 @@ BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %if %{with test}
 BuildOption(conf):  -DBUILD_TEST=ON
 %endif
-BuildOption(conf):  -DSQLITE_USE_SYSTEM_PACKAGE=ON
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 
@@ -56,7 +55,6 @@ BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
-BuildRequires:  pkgconfig(sqlite3)
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
