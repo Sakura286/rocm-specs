@@ -1,0 +1,84 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] comgr, device-libs: use the Clang dylib without loading
+ the Clang CMake package
+
+Distribution shim, no upstream equivalent: a standalone COMGR/device-libs
+build only needs CLANG_INCLUDE_DIRS, CLANG_CMAKE_DIR (COMGR's
+opencl_header.cmake), CLANG_LINK_CLANG_DYLIB, the clang-cpp shared library
+target, and the clang executable target, all of which ClangConfig.cmake
+defines alongside every exported Clang target. Loading that package pulls
+in ClangIR targets referencing MLIR and, via clang-static, all static
+Clang archives, none of which these builds use (they link the clang-cpp
+dylib and invoke the clang driver only). Provide exactly the used
+variables/targets from the LLVM package instead, and find LLVM directly
+in COMGR where it was previously only found transitively via Clang.
+In-tree (super-project) builds are unchanged.
+
+--- a/amd/comgr/CMakeLists.txt
++++ b/amd/comgr/CMakeLists.txt
+@@ -162,7 +162,31 @@ endif()
+ 
+ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+   find_package(AMDDeviceLibs REQUIRED CONFIG)
+-  find_package(Clang REQUIRED CONFIG)
++  find_package(LLVM REQUIRED CONFIG)
++  # Distribution: do not call find_package(Clang) here. Loading
++  # ClangConfig.cmake pulls in every exported Clang target (including
++  # ClangIR targets that reference the MLIR package) and, with the static
++  # Clang archives, forces large optional build dependencies that a
++  # standalone COMGR build against the installed Clang dylib does not use.
++  # COMGR only needs the Clang include directory, the clang-cpp shared
++  # library target, and the clang executable target (used by
++  # LibcxxHeaders.cmake, DeviceLibs.cmake, and the tests); provide exactly
++  # those here, mirroring the variables/targets ClangConfig.cmake defines.
++  # CLANG_INCLUDE_DIRS is the install prefix's include directory, which is
++  # also LLVM_INCLUDE_DIRS for a distribution LLVM/Clang installation.
++  set(CLANG_INCLUDE_DIRS "${LLVM_INCLUDE_DIRS}")
++  set(CLANG_CMAKE_DIR "${LLVM_CMAKE_DIR}/../clang")
++  set(CLANG_LINK_CLANG_DYLIB ON)
++  if(NOT TARGET clang-cpp)
++    add_library(clang-cpp SHARED IMPORTED)
++    set_target_properties(clang-cpp PROPERTIES
++      IMPORTED_LOCATION "${LLVM_LIBRARY_DIRS}/libclang-cpp.so")
++  endif()
++  if(NOT TARGET clang)
++    add_executable(clang IMPORTED)
++    set_target_properties(clang PROPERTIES
++      IMPORTED_LOCATION "${LLVM_TOOLS_BINARY_DIR}/clang")
++  endif()
+   find_package(LLD REQUIRED CONFIG)
+ 
+   target_include_directories(amd_comgr
+--- a/amd/comgr/cmake/opencl_header.cmake
++++ b/amd/comgr/cmake/opencl_header.cmake
+@@ -1,5 +1,7 @@
+ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+-  find_package(Clang REQUIRED CONFIG)
++  # The standalone caller (amd/comgr/CMakeLists.txt) provides
++  # CLANG_CMAKE_DIR without loading the full Clang package; see the
++  # distribution shim there.
+ 
+   # FIXME: CLANG_CMAKE_DIR seems like the most stable way to find this, but
+   # really there is no way to reliably discover this header.
+--- a/amd/device-libs/CMakeLists.txt
++++ b/amd/device-libs/CMakeLists.txt
+@@ -41,7 +41,18 @@ endif() # if (ROCM_CCACHE_BUILD)
+ 
+ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+   find_package(LLVM REQUIRED)
+-  find_package(Clang HINTS ${LLVM_DIR}/../clang)
++  # Distribution: do not call find_package(Clang) here. Loading
++  # ClangConfig.cmake pulls in every exported Clang target (including
++  # ClangIR targets that reference the MLIR package) and, with the static
++  # Clang archives, forces large optional build dependencies. Device-libs
++  # only invokes the clang executable ($<TARGET_FILE:clang> in OCL.cmake
++  # and test/compile); provide that single imported target, mirroring the
++  # target ClangConfig.cmake defines.
++  if(NOT TARGET clang)
++    add_executable(clang IMPORTED)
++    set_target_properties(clang PROPERTIES
++      IMPORTED_LOCATION "${LLVM_TOOLS_BINARY_DIR}/clang")
++  endif()
+ 
+   list(APPEND CMAKE_MODULE_PATH ${LLVM_DIR})
+ 

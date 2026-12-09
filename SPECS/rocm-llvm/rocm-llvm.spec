@@ -49,7 +49,6 @@ Source1:        rocm-llvm.prep.in
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
-BuildRequires:  clang-static(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  fdupes
@@ -58,8 +57,6 @@ BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  lld-devel(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-static(major) = %{llvm_maj_ver}
-# Clang's exported ClangIR targets reference the MLIR CMake package and archives.
-BuildRequires:  mlir%{llvm_maj_ver}-devel
 BuildRequires:  pkgconfig(libffi)
 BuildRequires:  pkgconfig(libxml-2.0)
 BuildRequires:  pkgconfig(libzstd)
@@ -93,6 +90,11 @@ BuildRequires:  rocm-cmake >= %{rocm_version}
 2008-comgr-test-cached-device-linking.patch
 # Upstream IR checks require names omitted by distribution Clang defaults.
 2009-device-libs-retain-ir-value-names.patch
+# Avoid loading the full Clang CMake package (ClangIR/MLIR targets and the
+# static archives via clang-static): COMGR and device-libs only need the
+# clang-cpp dylib and the clang driver. This drops clang-static and
+# mlir-devel from the buildroot; all tests stay enabled.
+2010-comgr-device-libs-use-clang-dylib-without-clang-package.patch
 
 %description
 %{summary}
