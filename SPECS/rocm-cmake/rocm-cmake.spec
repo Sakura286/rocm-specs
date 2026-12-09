@@ -9,7 +9,7 @@
 # there is no debug package - this is just cmake modules
 %global debug_package %{nil}
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 %global source_tag therock-%{rocm_release}
@@ -20,7 +20,7 @@ Release:        %autorelease
 Summary:        CMake modules for common build and development tasks for ROCm
 License:        MIT
 URL:            https://github.com/ROCm/rocm-cmake
-#!RemoteAsset:  sha256:41b034780028684a3ee281fcc2b8ed0573a64b55a5ef38d10bb59deddd3d9710
+#!RemoteAsset:  sha256:b20a5bece96054cb3dfc46365624f26ed21858c1accfebae706adb58d6de1e92
 Source:         %{url}/archive/refs/tags/%{source_tag}.tar.gz
 BuildArch:      noarch
 BuildSystem:    cmake
