@@ -149,8 +149,12 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 tar xf %{SOURCE1}
 cd hipblaslt
 # Restore the monorepo sibling source layout for the rocisa conversion glue.
-mkdir -p ../../shared
-tar -xf %{SOURCE2} -C ../../shared
+# hipsparselt sets ROCM_LIBRARIES_ROOT to <source>/../.., i.e. BUILD/, so
+# stinkytofu must land in BUILD/shared/, one level above the build root.
+# From this nested hipblaslt/ directory that is ../../../shared (compare
+# hipblaslt.spec, which uses ../../shared from its top-level source dir).
+mkdir -p ../../../shared
+tar -xf %{SOURCE2} -C ../../../shared
 patch --fuzz=0 -p1 < %{SOURCE3}
 patch --fuzz=0 -p1 < %{SOURCE4}
 patch --fuzz=0 -p1 < %{SOURCE5}
