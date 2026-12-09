@@ -187,8 +187,12 @@ rm -f %{buildroot}%{_datadir}/doc/hipblaslt/LICENSE.md
 %{_includedir}/hipblaslt/
 %{_includedir}/hipblaslt-export.h
 %{_includedir}/hipblaslt-version.h
+%{_includedir}/rocisa/
+%{_includedir}/Tensile/
+%{_includedir}/tensilelitehost/
 %{_libdir}/cmake/hipblaslt/
 %{_libdir}/libhipblaslt.so
+%{_libdir}/libtensilelite-host.a
 
 %if %{with test}
 %files test
