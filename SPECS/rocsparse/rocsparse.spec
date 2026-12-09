@@ -49,6 +49,13 @@ BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gn
 %ifarch riscv64
 # The native GCC directory omits the GNU environment required by offload IDs.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_ARG1="--gcc-triple=%{_target_platform}"
+# The host FullLTO link of librocsparse.so exceeds the 21873732KB worker
+# memory limit (ld.lld std::bad_alloc at 628/630 with all compiles done and
+# no concurrent jobs; lto-partitions already defaults to 1 in ld.lld and
+# --no-keep-memory is silently ignored by lld). Objects are fat
+# (-ffat-lto-objects), so linking without host LTO uses the native code
+# already emitted and preserves the API and GPU targets.
+BuildOption(conf):  -DCMAKE_SHARED_LINKER_FLAGS=-fno-lto
 %endif
 %ifarch riscv64
 BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform}"
