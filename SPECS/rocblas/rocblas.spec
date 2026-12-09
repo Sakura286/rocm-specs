@@ -8,7 +8,7 @@
 # Tests consumes too much time and space
 %bcond test 0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 %global llvm_maj_ver 24
 
@@ -18,8 +18,8 @@ Version:        %{rocm_version}
 Release:        %autorelease
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocBLAS
-#!RemoteAsset:  sha256:2f75fdc285a80f0e7dfaf807a15288961427c8867141fd39c4dbef0ee6fff802
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocblas.tar.gz
+#!RemoteAsset:  sha256:903d5d93422eeabe232c27dcae6fb3d6e28facc89dccc10d551f4afbf0746045
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocblas.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocblas
@@ -153,7 +153,6 @@ cat > tensile-assembler/clang++ <<'EOF'
 exec %{rocmllvm_bindir}/clang++ -Xclangas -target-feature -Xclangas -real-true16 "$@"
 EOF
 chmod 755 tensile-assembler/clang++
-sed -i -e 's@target_link_libraries( rocblas-test PRIVATE ${BLAS_LIBRARY} ${GTEST_BOTH_LIBRARIES} roc::rocblas )@target_link_libraries( rocblas-test PRIVATE cblas ${GTEST_BOTH_LIBRARIES} roc::rocblas )@' clients/gtest/CMakeLists.txt
 
 # no git in this build
 sed -i -e 's@find_package(Git REQUIRED)@find_package(Git)@' library/CMakeLists.txt
