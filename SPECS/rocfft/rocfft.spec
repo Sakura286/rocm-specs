@@ -9,7 +9,7 @@
 # rocFFT needs a GPU to run tests
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -22,8 +22,8 @@ Release:        %autorelease
 Summary:        ROCm Fast Fourier Transforms library
 License:        MIT
 URL:            https://github.com/ROCm/rocFFT
-#!RemoteAsset:  sha256:d6aa41ab83a20dd75f754800f1997c64b97caf81dfcb5827fe48b7b8c2c98df6
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocfft.tar.gz
+#!RemoteAsset:  sha256:6e693ecbc3161ea23ba46a1a1777f6db0a4da39353cb5a6ac82bb3075d6c3c26
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocfft.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocfft
