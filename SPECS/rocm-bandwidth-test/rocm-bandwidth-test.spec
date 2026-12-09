@@ -65,10 +65,10 @@ BuildRequires:  pkgconfig(numa)
 BuildRequires:  clang(major) = 24
 BuildRequires:  chrpath
 BuildRequires:  hipcc
-BuildRequires:  rocm-cmake >= 10.1.0
-BuildRequires:  rocm-hip-devel >= 10.1.0
+BuildRequires:  rocm-cmake >= 10.2.0
+BuildRequires:  rocm-hip-devel >= 10.2.0
 BuildRequires:  rocm-llvm-macros
-BuildRequires:  rocr-runtime-devel >= 10.1.0
+BuildRequires:  rocr-runtime-devel >= 10.2.0
 
 %description
 ROCm Bandwidth Test is designed to capture the performance
