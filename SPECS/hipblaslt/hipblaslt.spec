@@ -138,6 +138,13 @@ algorithmic implementations and heuristics.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+# hipblaslt-config.cmake / hipblaslt-package-config.cmake invoke find_dependency()
+# for hip, hipblas-common, origami, ZLIB, and msgpack (exported static tensilelite-host).
+Requires:       cmake(hip)
+Requires:       cmake(hipblas-common)
+Requires:       cmake(msgpack)
+Requires:       cmake(origami)
+Requires:       pkgconfig(zlib)
 
 %description    devel
 %{_description}
