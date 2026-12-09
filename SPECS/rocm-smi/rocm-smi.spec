@@ -6,7 +6,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 %global upstreamname rocm_smi_lib
@@ -20,9 +20,9 @@ Release:        %{autorelease}
 Summary:        ROCm System Management Interface Library
 License:        MIT AND NCSA
 URL:            https://github.com/ROCm/rocm_smi_lib
-# ROCm 10.1.0 source release uses the therock-10.1 tag.
-#!RemoteAsset:  sha256:9648663235c93bbdec91149003c7b1b9e7dcdf3a3728d527298f2ce457916ecb
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/rocm-smi-lib.tar.gz
+# ROCm 10.2.0 source release uses the therock-10.2 tag.
+#!RemoteAsset:  sha256:86fdd9d4c115d865cd859cc7b8cfd343bc15f5a63930d7ed12b40bec700ccb01
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/rocm-smi-lib.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocm-smi-lib
