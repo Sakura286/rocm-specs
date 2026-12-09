@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -30,10 +30,8 @@ Summary:        ROCm Communication Collectives Library
 # The URL for NVIDIA in the License.txt https://github.com/NVIDIA/NVTX is Apache-2.0
 License:        BSD-3-Clause AND MIT AND Apache-2.0
 URL:            https://github.com/ROCm/rccl
-#!RemoteAsset:  sha256:314d0a54e68217efb12eafd2aacd439d4928f443795c778711d846355d262355
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/rccl.tar.gz
-# https://github.com/ROCm/rocm-systems/commit/6305765daacadbbef27e921c1907f13674e71fbd
-Patch0:         0001-upstream-generic-hip-gdr-read.patch
+#!RemoteAsset:  sha256:85e7c58c209f64b218a9323d715bc4d8f7f7f766200c93a9088f14e6c53336b7
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/rccl.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rccl
@@ -59,6 +57,11 @@ BuildOption(conf):  -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=ROCM_PATH
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON
 BuildOption(conf):  -DBUILD_TESTS=ON
 BuildOption(conf):  -DROCTX=ON
+# 10.2 defaults to a new assembly-extract device linker whose tooling and
+# codegen have not been validated against the openRuyi LLVM snapshot and the
+# versioned resource-dir layout used here; keep the -fgpu-rdc path that 10.1
+# was validated with.
+BuildOption(conf):  -DENABLE_DEVICE_LINKER=OFF
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 
@@ -85,8 +88,6 @@ BuildRequires:  rocm-llvm-macros
 # RCCL uses the ROCTX header path for its NVTX compatibility layer. Without
 # the development package CMake silently selects conflicting NVTX stubs.
 BuildRequires:  roctracer-devel >= %{rocm_version}
-
-Requires:       %{name}-data = %{version}-%{release}
 
 %global _description %{expand:
 RCCL (pronounced "Rickle") is a stand-alone library of standard
@@ -117,13 +118,6 @@ Provides:       rccl-devel = %{version}-%{release}
 %description    devel
 Headers and libraries for %{name}
 
-%package        data
-Summary:        Data for %{name}
-BuildArch:      noarch
-
-%description    data
-Data for %{name}
-
 %package        test
 Summary:        Tests for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
@@ -135,17 +129,11 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 # Keep ROCM_PATH as a CMake layout hint: exporting /usr makes Clang skip
 # the versioned device-libs directory and invalidates HIP feature probes.
 sed -i '/^set(ENV{ROCM_PATH} ${ROCM_PATH})$/d' CMakeLists.txt
-# The standalone device-linker commands bypass CMAKE_CXX_COMPILER_TARGET.
-# Keep their host bundle triple consistent with CMake's normal HIP commands.
-sed -i 's@set(DL_HIP_COMPILER_FLAGS "")@set(DL_HIP_COMPILER_FLAGS "--target=%{_target_cpu}-openruyi-linux-gnu")@' cmake/DeviceLinker.cmake
-%ifarch riscv64
-sed -i '/^set(DL_HIP_COMPILER_FLAGS /a list(APPEND DL_HIP_COMPILER_FLAGS "--gcc-triple=%{_target_platform}")' cmake/DeviceLinker.cmake
-%endif
 # Do not force install
 sed -i -e 's@set(CMAKE_INSTALL_LIBDIR@#set(CMAKE_INSTALL_LIBDIR@' cmake/Dependencies.cmake
 # -amdgpu-s-branch-bits and -amdgpu-long-branch-factor=2 are needed to avoid 'branch size exceed simm16' error
 # --lto-partitions parallelizes the GPU LTO codegen (capped on riscv64, see lto_partitions above)
-sed -i -e 's@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16")@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-s-branch-bits=15" "SHELL:-Xoffload-linker -mllvm=-amdgpu-long-branch-factor=2" "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16" "SHELL:-Xoffload-linker --lto-partitions=%{lto_partitions}" "SHELL:-Xoffload-linker --verbose")@' CMakeLists.txt
+sed -i -e 's@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16")@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-s-branch-bits=15" "SHELL:-Xoffload-linker -mllvm=-amdgpu-long-branch-factor=2" "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16" "SHELL:-Xoffload-linker --lto-partitions=%{lto_partitions}" "SHELL:-Xoffload-linker --verbose")@' src/CMakeLists.txt
 
 %conf -p
 # The explicit GNU host target uses the same native ABI, but compiler-rt is
@@ -188,9 +176,6 @@ LLVM_PROFILE_FILE="$PWD/rccl-micro-%%p.profraw" \
 %license LICENSE.txt
 %{_libdir}/librccl.so.*
 %{_bindir}/rcclras
-
-%files data
-%{_datadir}/rccl/tuner/
 
 %files devel
 %doc README.md
