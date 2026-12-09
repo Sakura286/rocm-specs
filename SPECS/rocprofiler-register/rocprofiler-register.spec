@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 Name:           rocprofiler-register
 Version:        %{rocm_version}
@@ -13,9 +13,9 @@ Release:        %autorelease
 Summary:        A rocprofiler helper library
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocprofiler-register
-# ROCm 10.1.0 source release uses the therock-10.1 tag.
-#!RemoteAsset:  sha256:a1f23f5146343ddcf1819e4d76c36efbc81b73c3a5e2179a121f8c53f0e3c274
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/rocprofiler-register.tar.gz
+# ROCm 10.2.0 source release uses the therock-10.2 tag.
+#!RemoteAsset:  sha256:77e6ccc58317af0e482b33caf92f09e5c998e6801078b54e7b1883c1dcdc8e99
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/rocprofiler-register.tar.gz
 BuildSystem:    cmake
 
 # Use system glog
