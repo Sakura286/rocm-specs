@@ -7,14 +7,13 @@
 %global llvm_maj_ver 24
 
 Name:           rocm-stinkytofu
-Version:        10.1.0
+Version:        10.2.0
 Release:        %autorelease
 Summary:        AMD GPU assembly optimizer used by ROCm TensileLite
 License:        MIT
 URL:            https://github.com/ROCm/rocm-libraries
-#!RemoteAsset:  sha256:acc43368e45179c66492e90ba766f4a1001342f3eb244e378291baa4afa160ca
-Source0:        %{url}/releases/download/therock-10.1/stinkytofu.tar.gz
-Patch0:         2003-upstream-true16-stinkytofu.patch
+#!RemoteAsset:  sha256:3a452c0c40abdef1326157892127a5495d3ff46f93ba8c359bc2ed281d69578c
+Source0:        %{url}/releases/download/therock-10.2/stinkytofu.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n stinkytofu
@@ -51,13 +50,6 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 
 %description    devel
 Headers and CMake exports for the StinkyTofu optimizer library.
-
-%prep -a
-# Upstream hard-codes lib for its libraries, CMake exports and intrinsic data.
-sed -i 's/DESTINATION lib/DESTINATION %{_lib}/g' \
-    CMakeLists.txt tools/intrinsic-compiler/CMakeLists.txt
-sed -i 's/DESTINATION "lib\//DESTINATION "%{_lib}\//g' \
-    examples/plugins/CMakeLists.txt
 
 %conf -p
 export PATH=%{rocmllvm_bindir}:$PATH
