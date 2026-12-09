@@ -10,13 +10,13 @@
 # ROCclr loads comgr at run time by soversion, so this needs to be checked when
 # updating this package as it's used for the comgr requires for opencl and hip:
 %global comgr_maj_api_ver 3
-# HIP component VERSION remains 7.16.0 in the ROCm 10.1 collection.
+# HIP component VERSION remains 7.17.0 in the ROCm 10.2 collection.
 %global hip_soversion 7
 # See the file "rocclr/device/comgrctx.cpp" for reference:
 # https://github.com/ROCm-Developer-Tools/ROCclr/blob/develop/device/comgrctx.cpp#L62
 
 %global rocm_major 10
-%global rocm_minor 1
+%global rocm_minor 2
 %global rocm_patch 0
 %global rocm_release %{rocm_major}.%{rocm_minor}
 %global rocm_version %{rocm_release}.%{rocm_patch}
@@ -28,10 +28,13 @@ Release:        %autorelease
 Summary:        ROCm Compute Language Runtime
 License:        MIT
 URL:            https://github.com/ROCm/rocm-systems
-#!RemoteAsset:  sha256:1809eda411c9156ca0b66e79acbfc198fd443aa77077fc113d334e545e8880b4
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/clr.tar.gz
-#!RemoteAsset:  sha256:777eef65d8fcf38baf17401097396dbdf5e9d07ba7f9d24268e8f8fa73f6688d
-Source1:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/hip.tar.gz
+#!RemoteAsset:  sha256:3f73ed3c58c8aad8e734d8c233f35aace432446c6202645c3a2c90323cf56dff
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/clr.tar.gz
+#!RemoteAsset:  sha256:9c50388cdcc345e468a90220887068944e84f3ca924caa106f6ce7e462fafc2c
+Source1:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/hip.tar.gz
+# HRR playback tool sources; the in-tree capture layer includes hrr/hrr_api_args.h.
+#!RemoteAsset:  sha256:adebfbf2b81edae003783a6322bbcba8ad02db5da8f1925e3c1edafee09c2cb4
+Source2:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/hrr.tar.gz
 BuildSystem:    cmake
 
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
@@ -62,6 +65,7 @@ BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-static(major) = %{llvm_maj_ver}
 BuildRequires:  cmake(rocprofiler-register)
 BuildRequires:  hipcc
+BuildRequires:  rocm-device-libs
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  perl
 BuildRequires:  pkgconfig(libffi)
@@ -108,6 +112,10 @@ ROCm HIP development package.
 # ROCclr patches
 %autopatch -p1
 
+# HRR sources ship separately; hipamd/src/hrr/../../../../hrr/include resolves
+# to the sibling hrr/ directory when this extracts under %{_builddir}.
+tar -xf %{SOURCE2} -C %{_builddir}
+
 # Disable RPATH
 # https://github.com/ROCm-Developer-Tools/hipamd/issues/22
 sed -i '/INSTALL_RPATH/d' \
@@ -143,9 +151,29 @@ sed -i -e 's@add_subdirectory(packaging)@#add_subdirectory(packaging)@' opencl/C
 # cmake version
 sed -i -e 's@cmake_minimum_required(VERSION 3.3)@cmake_minimum_required(VERSION 3.5)@' hipamd/src/hiprtc/cmake/hiprtc-config.cmake.in
 
+%build -a
+# Build the HRR playback tool against a private installation of the HIP
+# libraries just built.  Installing into a DESTDIR stage keeps the temporary
+# prefix out of the build root and provides the hip-config.cmake package.
+DESTDIR=%{_builddir}/hrr-stage %{__cmake} --install %{__cmake_builddir}
+mkdir -p %{_builddir}/hrr-stage%{_bindir}
+ln -sf %{_bindir}/hipcc %{_builddir}/hrr-stage%{_bindir}/hipcc
+ln -sf %{_bindir}/hipconfig %{_builddir}/hrr-stage%{_bindir}/hipconfig
+%{__cmake} -S %{_builddir}/hrr -B %{_builddir}/hrr-build \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang \
+    -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++ \
+    -DCMAKE_PREFIX_PATH=%{_builddir}/hrr-stage%{_prefix} \
+    -DROCM_PATH=%{_builddir}/hrr-stage%{_prefix} \
+    -DHIP_PLATFORM=amd \
+    -DCMAKE_SKIP_RPATH=ON
+%{__cmake} --build %{_builddir}/hrr-build %{?_smp_mflags}
+
 %install -a
 # TODO send upstream a patch, libhip should be installed with cmake's 'TARGETS'
 chmod 755 %{buildroot}%{_libdir}/lib*.so*
+
+install -Dm755 %{_builddir}/hrr-build/hrr-playback %{buildroot}%{_bindir}/hrr-playback
 
 # Unnecessary file and is not FHS compliant:
 rm %{buildroot}%{_libdir}/.hipInfo
