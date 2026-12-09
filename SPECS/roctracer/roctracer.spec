@@ -8,7 +8,7 @@
 # roctracer needs a GPU to run tests
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -20,8 +20,8 @@ Release:        %autorelease
 Summary:        ROCm Tracer Callback/Activity Library
 License:        MIT
 URL:            https://github.com/ROCm/roctracer
-#!RemoteAsset:  sha256:f545ca32582b90d911988b50860b80983e40d6758def8852f30ef983774213b2
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/roctracer.tar.gz
+#!RemoteAsset:  sha256:1073925aafe37a75dd31aa1c3332b06d4c76b17305e4b945efb58c1895ba3632
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/roctracer.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n roctracer
