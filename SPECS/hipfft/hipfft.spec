@@ -7,7 +7,7 @@
 
 %bcond test 1
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -20,8 +20,8 @@ Summary:        ROCm FFT marshalling library
 URL:            https://github.com/ROCm/rocm-libraries
 VCS:            git:https://github.com/ROCm/hipFFT.git
 License:        MIT
-#!RemoteAsset:  sha256:cd5d81b646115e38a2562174844b367afd8505390d5223192041203ceb04db98
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipfft.tar.gz
+#!RemoteAsset:  sha256:3f6d7ac4fceea6fddd3fe8326e011f2f46dc0822dd75cdcec52e05c00dd1c71e
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipfft.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipfft
