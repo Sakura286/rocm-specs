@@ -32,6 +32,11 @@ Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-1
 BuildSystem:    cmake
 
 Patch0:         0001-Add-riscv64-support.patch
+# Avoid loading the full Clang CMake package (ClangIR/MLIR targets and the
+# static archives via clang-static/mlir-devel): the shader sub-builds only
+# invoke the clang driver. This drops clang-static, llvm-static and
+# mlir-devel from the buildroot.
+Patch1:         0002-use-clang-driver-without-clang-package.patch
 
 BuildOption(prep):  -n rocr-runtime
 
@@ -41,13 +46,10 @@ BuildOption(conf):  -DINCLUDE_PATH_COMPATIBILITY=OFF
 BuildOption(conf):  -DCMAKE_PROGRAM_PATH=%{rocmllvm_bindir}
 
 BuildRequires:  clang24-devel
-BuildRequires:  clang24-static
 BuildRequires:  cmake
 BuildRequires:  lld24
 BuildRequires:  lld24-devel
 BuildRequires:  llvm24-devel
-BuildRequires:  llvm24-static
-BuildRequires:  mlir24-devel
 BuildRequires:  pkgconfig(numa)
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libelf)
