@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 Name:           rocm-core
 Version:        %{rocm_version}
@@ -13,9 +13,9 @@ Release:        %autorelease
 Summary:        A utility to get the ROCm release version
 License:        MIT
 URL:            https://github.com/ROCm/rocm-core
-# ROCm 10.1.0 source release uses the therock-10.1 tag.
-#!RemoteAsset:  sha256:3fbbe95aacb3ca9613f549ecdbee457c09c686ecd524ebe19160026e2fa56248
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/rocm-core.tar.gz
+# ROCm 10.2.0 source release uses the therock-10.2 tag.
+#!RemoteAsset:  sha256:eaa02b885262c43582f06f4ef04c0da6fce18829a8d4d3b4ddbe975cb2ca93f7
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/rocm-core.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocm-core
