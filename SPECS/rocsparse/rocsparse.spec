@@ -7,7 +7,7 @@
 
 %bcond test 0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 %global llvm_maj_ver 24
 
@@ -17,8 +17,8 @@ Release:        %autorelease
 Summary:        SPARSE implementation for ROCm
 License:        MIT
 URL:            https://github.com/ROCm/rocSPARSE
-#!RemoteAsset:  sha256:96a950a0587af7658811bef32f7f3502049bfa8261f332356b7c1cbf0cc6be84
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocsparse.tar.gz
+#!RemoteAsset:  sha256:7fbe1efaa2292bf7371a77deb6e9aca1b51439006c9f891976a270d1538b99c6
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocsparse.tar.gz
 BuildSystem:    cmake
 
 # clang misdiagnoses the __device__ constexpr sizeofarray() call in a static
@@ -30,7 +30,6 @@ Patch0:         2000-csrmm-row-split-avoid-device-constexpr-initializer.patch
 
 BuildOption(prep):  -n rocsparse
 
-BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DBUILD_WITH_OFFLOAD_COMPRESS=ON
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=hipcc
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
@@ -42,7 +41,6 @@ BuildOption(conf):  -DHIP_PLATFORM=amd
 BuildOption(conf):  -DROCM_SYMLINK_LIBS=OFF
 BuildOption(conf):  -DBUILD_CLIENTS_BENCHMARKS=%{?with_test:ON}%{!?with_test:OFF}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=%{?with_test:ON}%{!?with_test:OFF}
-BuildOption(conf):  -DBUILD_CLIENTS_TESTS_OPENMP=OFF
 BuildOption(conf):  -DBUILD_FORTRAN_CLIENTS=OFF
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
 BuildOption(conf):  -G Ninja
@@ -113,12 +111,6 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %description    test
 %{summary}
 %endif
-
-%prep -a
-# /usr/include/gtest/internal/gtest-port.h:273:2: error: C++ versions less than C++17 are not supported.
-# Convert the c++14 to c++17
-sed -i -e 's@set(CMAKE_CXX_STANDARD 14)@set(CMAKE_CXX_STANDARD 17)@' {,clients/}CMakeLists.txt
-
 
 %install -a
 rm -f %{buildroot}%{_prefix}/share/doc/rocsparse/LICENSE.md
