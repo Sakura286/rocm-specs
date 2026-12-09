@@ -7,7 +7,7 @@
 # SPDX-License-Identifier: MulanPSL-2.0
 
 %global upstreamname rocminfo
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -19,8 +19,8 @@ Release:        %autorelease
 Summary:        %{pkg_desc}
 License:        NCSA
 URL:            https://github.com/ROCm/rocminfo
-#!RemoteAsset:  sha256:057f8fcb4fc82d520f266014d6bfb53fb6d5e9413d9e4d71466026696d2c32d1
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/rocminfo.tar.gz
+#!RemoteAsset:  sha256:71ecf36b4c51a6d3a397ad13c108fe3a91cc45dbbb20365bc394de963d5126c9
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/rocminfo.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocminfo
