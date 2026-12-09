@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 Name:           hipblas-common
 Version:        %{rocm_version}
@@ -13,9 +13,9 @@ Release:        %autorelease
 Summary:        Common files shared by hipBLAS and hipBLASLt
 License:        MIT
 URL:            https://github.com/ROCm/hipBLAS-common
-# ROCm 10.1.0 source release uses the therock-10.1 tag.
-#!RemoteAsset:  sha256:cd34bfe9d3854201dede971fb758df01dc6497dd4e7c17e2cc634f7b240af444
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipblas-common.tar.gz
+# ROCm 10.2.0 source release uses the therock-10.2 tag.
+#!RemoteAsset:  sha256:3eb4c2347a0882ecebd4360f3a2c10c15555651aab656cf9159336c180ea14a0
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipblas-common.tar.gz
 BuildArch:      noarch
 BuildSystem:    cmake
 
