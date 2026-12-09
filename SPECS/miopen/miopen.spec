@@ -8,7 +8,7 @@
 # Need GPU to run tests
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -20,8 +20,8 @@ Release:        %autorelease
 Summary:        AMD's Machine Intelligence Library
 License:        MIT AND BSD-2-Clause AND Apache-2.0
 URL:            https://github.com/ROCm/MIOpen
-#!RemoteAsset:  sha256:1134726a9ffad9da77db3716031241fbe48f792a268bc83daf01cc6e33fe29d8
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/miopen.tar.gz
+#!RemoteAsset:  sha256:45bdde6ba1dcdd2d4f1610006d335799b62081f1b63be8ac5ba8430992fea277
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/miopen.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n miopen
@@ -109,14 +109,6 @@ Requires:       gcc-c++
 2002-workaround-half-float-expr-deduction.patch
 # Locate LLVM 24 under /usr/lib64, relative to the /usr ROCm prefix.
 2004-fix-clang-rel-path.patch
-# BF16 MFMA argument bit patterns: merged upstream PR 13016, one file only.
-# https://github.com/ROCm/rocm-libraries/commit/d7b6c31cb268642a7b8f97cc202fa418ea3d4190
-1001-upstream-hipconv-bf16-mfma.patch
-# Same merged commit: FP8 MFMA/WMMA conversions and their vector aliases.
-1002-upstream-hipconv-fp8-operands.patch
-# GCC 14+ std::array exceeds Clang constexpr steps: merged upstream PR 11989.
-# https://github.com/ROCm/rocm-libraries/commit/37920953b271d40f1cce9f2ab38d5e4d68c0cd2b
-1003-upstream-hipconv-constexpr-limit.patch
 
 %global _description %{expand:
 AMD's library for high performance machine learning primitives.
