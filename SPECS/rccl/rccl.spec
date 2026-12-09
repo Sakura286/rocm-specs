@@ -13,8 +13,10 @@
 
 # Linking AMD device libs code takes too much time
 # Set --lto-partitions can accelerate, but even --lto-partitions=4 is killed for OOM on riscv64
+# ROCm 10.2.0 also OOMs in ld.lld (LLVM ERROR: out of memory, AMDGPU codegen, 20.9 GiB
+# worker memory limit) with --lto-partitions=2, so keep device LTO codegen serial on riscv64.
 %ifarch riscv64
-%global lto_partitions 2
+%global lto_partitions 1
 %else
 %global lto_partitions %(nproc)
 %endif
