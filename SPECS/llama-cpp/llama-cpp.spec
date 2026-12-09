@@ -26,7 +26,8 @@
 %global __requires_exclude ^libllama-.*-impl\\.so
 # Exclude network/model-related, maintainer-only, and GGML_BACKEND_DL-incompatible tests
 # The dsv4 and kimi-k3 rollback tests require model files omitted from the release tarball and OBS offline builds
-%global ctest_exclude_common (test-tokenizers-ggml-vocabs|test-download-model|test-thread-safety|test-state-restore-fragmented|test-recurrent-state-rollback|test-save-load-state|test-quant-type-selection|test-gguf-model-data|test-arg-parser|test-jinja-py|test-backend-ops|test-llama-archs|test-generate-models|test-recurrent-state-rollback-nemotron-h|test-recurrent-state-rollback-dsv4|test-recurrent-state-rollback-kimi-k3)
+# test-llama-context{,-model} need .gguf models and test-conversion-fp8/test-kv-cache-scales need python3, both absent offline
+%global ctest_exclude_common (test-tokenizers-ggml-vocabs|test-download-model|test-thread-safety|test-state-restore-fragmented|test-recurrent-state-rollback|test-save-load-state|test-quant-type-selection|test-gguf-model-data|test-arg-parser|test-jinja-py|test-backend-ops|test-llama-archs|test-generate-models|test-recurrent-state-rollback-nemotron-h|test-recurrent-state-rollback-dsv4|test-recurrent-state-rollback-kimi-k3|test-llama-context|test-llama-context-model|test-conversion-fp8|test-kv-cache-scales)
 %if %{with rocm} || %{with vulkan}
 # GPU flavors exclude test-opt because package is built with no GPU device
 %global ctest_exclude ^(%{ctest_exclude_common}|test-opt)$
@@ -79,6 +80,15 @@ BuildOption(conf):  -DGGML_CPU_ALL_VARIANTS=ON
 %if %{with rocm}
 BuildOption(conf):  -DGGML_HIP=ON
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
+# Offload bundle IDs require an explicit host environment component; the
+# distribution clang defaults to a triple without the GNU env suffix.
+# compiler-rt is installed under the distribution triple, so alias it via
+# the clang-resource directory created in %conf (pattern from rccl/miopen).
+%ifarch riscv64
+BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform} -resource-dir=$PWD/clang-resource"
+%else
+BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu -resource-dir=$PWD/clang-resource"
+%endif
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %endif
 %if %{with vulkan}
@@ -107,6 +117,7 @@ BuildRequires:  hipcc
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
+BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
 %else
 BuildRequires:  libomp-devel
@@ -149,6 +160,19 @@ Provides:       llama-cpp-devel = %{version}-%{release}
 %description    devel
 Headers, shared-library links, pkg-config metadata, and CMake package files for
 developing applications against llama.cpp and ggml.
+
+%conf -p
+%if %{with rocm}
+# The explicit GNU host target uses the same native ABI, but compiler-rt is
+# installed under the distribution triple without the environment suffix.
+# Use Clang's resource-dir option with build-local aliases; retain builtins
+# and device libraries without changing the system LLVM installation.
+mkdir -p clang-resource/lib
+ln -s %{_libdir}/llvm%{llvm_maj_ver}/lib/clang/%{llvm_maj_ver}/include clang-resource/include
+ln -s %{_libdir}/llvm%{llvm_maj_ver}/lib/clang/%{llvm_maj_ver}/amdgcn clang-resource/amdgcn
+ln -s %{_libdir}/llvm%{llvm_maj_ver}/lib/clang/%{llvm_maj_ver}/lib/%{_target_platform} clang-resource/lib/%{_target_platform}
+ln -s %{_libdir}/llvm%{llvm_maj_ver}/lib/clang/%{llvm_maj_ver}/lib/%{_target_platform} clang-resource/lib/%{_target_cpu}-openruyi-linux-gnu
+%endif
 
 %check -a
 # Smoke-test the newly built CLI
