@@ -8,7 +8,7 @@
 # hipSOLVER tests require a GPU.
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -20,8 +20,8 @@ Release:        %autorelease
 Summary:        ROCm SOLVER marshalling library (LAPACK)
 License:        MIT
 URL:            https://github.com/ROCm/hipSOLVER
-#!RemoteAsset:  sha256:9e37ccf68733e7a7544d6799cfcc430fe8e68e34a3bfb9209097fb2143536de1
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipsolver.tar.gz
+#!RemoteAsset:  sha256:ff4b4e3bc550d3c7ef5aa85b22f199286430efd186236127332e1e2b50e05bd7
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipsolver.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipsolver
