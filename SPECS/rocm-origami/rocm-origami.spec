@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -17,8 +17,8 @@ Release:        %autorelease
 Summary:        Analytical GEMM Solution Selection
 License:        MIT
 URL:            https://github.com/ROCm/rocm-libraries
-#!RemoteAsset:  sha256:ba24ebe60fa75f523c8b56db22aa9b2de6197ddae12fe5dd34ae7ea0fd259554
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/origami.tar.gz
+#!RemoteAsset:  sha256:f4e441455d30f90419bc2e17f0e3f2dcbacff237e9e5895ccbae1289affd6de4
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/origami.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n origami
