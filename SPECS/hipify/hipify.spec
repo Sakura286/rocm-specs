@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -17,14 +17,14 @@ Release:        %autorelease
 Summary:        Convert CUDA to HIP
 License:        MIT
 URL:            https://github.com/ROCm/HIPIFY
-#!RemoteAsset:  sha256:673e289e782bd82d498b183d34975799ff5acf5bbe220850740371bc69ad60e0
-Source0:        https://github.com/ROCm/HIPIFY/archive/0e051929fe80ccc0af6dc194ddb990aa82eec97d/HIPIFY-0e051929fe80ccc0af6dc194ddb990aa82eec97d.tar.gz
+#!RemoteAsset:  sha256:7052750ddfbf9675097c2780625e4676d91f7189eb631627519638117060cf0f
+Source0:        https://github.com/ROCm/HIPIFY/archive/118b213d89bea7bb7bedddae3e5ec7b14d4a26c5/HIPIFY-118b213d89bea7bb7bedddae3e5ec7b14d4a26c5.tar.gz
 BuildSystem:    cmake
 
 # Use the distribution LLVM layout.
 Patch0:         0001-prepare-hipify-cmake.patch
 
-BuildOption(prep):  -n HIPIFY-0e051929fe80ccc0af6dc194ddb990aa82eec97d
+BuildOption(prep):  -n HIPIFY-118b213d89bea7bb7bedddae3e5ec7b14d4a26c5
 
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
