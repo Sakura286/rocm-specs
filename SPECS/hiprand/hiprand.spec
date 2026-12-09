@@ -9,7 +9,7 @@
 # hipRAND needs a GPU to run tests
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -21,8 +21,8 @@ Release:        %autorelease
 Summary:        HIP random number generator
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocm-libraries
-#!RemoteAsset:  sha256:593210493958640bec0d64c08f93354cb60c536e95f9d12407506a4284eae67e
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hiprand.tar.gz
+#!RemoteAsset:  sha256:867648d8553463c42625bf2d2b8b0d266c36ca03ebf9dec8a0ae2d4a9952c066
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hiprand.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hiprand
