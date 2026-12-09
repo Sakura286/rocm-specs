@@ -1,0 +1,29 @@
+From 4b144e5a7d124e76ee311c3e93997ac046d53aaa Mon Sep 17 00:00:00 2001
+From: Juan Manuel Martinez Caamaño <jmartinezcaamao@gmail.com>
+Date: Tue, 10 Nov 2026 15:18:32 +0000
+Subject: [PATCH] [Comgr] Link LLVM Support into `IncludeMaterializationTest`
+ (#5234)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+`IncludeMaterializationTest` links `llvm_gtest_main`, which depends on
+`Support`, but the test does not link it.
+
+With `LLVM_LINK_LLVM_DYLIB=ON` gtest users must link it explicitly (as
+we do with the other unittests).
+
+Upstream: https://github.com/ROCm/llvm-project/commit/4b144e5a7d124e76ee311c3e93997ac046d53aaa
+Backport: clean; applies to therock-10.2 without adjustment.
+---
+diff --git a/amd/comgr/test-unit/CMakeLists.txt b/amd/comgr/test-unit/CMakeLists.txt
+--- a/amd/comgr/test-unit/CMakeLists.txt
++++ b/amd/comgr/test-unit/CMakeLists.txt
+@@ -202,6 +202,7 @@ add_executable(IncludeMaterializationTest
+ target_link_libraries(IncludeMaterializationTest PRIVATE
+   ${COMGR_GTEST_LIBS}
+   amd_comgr
++  ${COMGR_TEST_UNIT_SUPPORT_LIBS}
+   ${LLVM_PTHREAD_LIB})
+ 
+ target_compile_definitions(IncludeMaterializationTest PRIVATE

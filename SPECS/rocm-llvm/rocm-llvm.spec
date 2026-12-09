@@ -74,6 +74,9 @@ BuildRequires:  rocm-cmake >= %{rocm_version}
 0001-Use-signed-char-in-comgr-building.patch
 # https://github.com/ROCm/llvm-project/commit/fad9cb3d631c287314e2de2f190274fb8c866a01
 1007-comgr-gfx125-xnack-tests.patch
+# `IncludeMaterializationTest` links llvm_gtest_main without LLVM Support.
+# https://github.com/ROCm/llvm-project/commit/4b144e5a7d124e76ee311c3e93997ac046d53aaa
+1008-comgr-gtest-llvm-support.patch
 # Follow-up to 1007: generic gfx12.5 does not expose selectable XNACK.
 # https://github.com/ROCm/llvm-project/commit/1c1a11bcabbfda3f52d8541f5536bf69c95941e4
 1009-comgr-gfx125-generic-feature-tests.patch
