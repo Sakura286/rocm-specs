@@ -10,7 +10,7 @@
 # It is verbose to add them to SOURCE and %%prep section
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -22,8 +22,8 @@ Release:        %autorelease
 Summary:        ROCm SPARSE marshalling library
 License:        MIT
 URL:            https://github.com/ROCm/hipSPARSE
-#!RemoteAsset:  sha256:0c564ecaf1a468992020431292baffa64baaeb22958d17eabbe73c0ea5dcc34b
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipsparse.tar.gz
+#!RemoteAsset:  sha256:6428fdc369b9974dd53ed14b9e80356538aa0c855de9d33c2e8f7bb0b1be44e0
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipsparse.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipsparse
@@ -42,7 +42,6 @@ BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-lin
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON
 BuildOption(conf):  -DCMAKE_INSTALL_RPATH=%{_libdir}/llvm%{llvm_maj_ver}/lib/%{_target_platform}
-BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
 BuildOption(conf):  -DHIPSPARSE_ENABLE_CLIENT=ON
 BuildOption(conf):  -DHIPSPARSE_ENABLE_SAMPLES=OFF
 BuildOption(conf):  -DHIPSPARSE_ENABLE_BENCHMARKS=ON
@@ -58,7 +57,7 @@ BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-# The benchmark also links clients-common, which requires GTest in 10.1.
+# The benchmark also links clients-common, which requires GTest.
 BuildRequires:  cmake(GTest)
 BuildRequires:  rocm-hip-devel >= %{rocm_version}
 BuildRequires:  cmake(hip)
