@@ -173,7 +173,7 @@ ln -sf %{_bindir}/hipconfig %{_builddir}/hrr-stage%{_bindir}/hipconfig
 # TODO send upstream a patch, libhip should be installed with cmake's 'TARGETS'
 chmod 755 %{buildroot}%{_libdir}/lib*.so*
 
-install -Dm755 %{_builddir}/hrr-build/hrr-playback %{buildroot}%{_bindir}/hrr-playback
+install -Dm755 %{_builddir}/hrr-build/playback/hrr-playback %{buildroot}%{_bindir}/hrr-playback
 
 # Unnecessary file and is not FHS compliant:
 rm %{buildroot}%{_libdir}/.hipInfo
