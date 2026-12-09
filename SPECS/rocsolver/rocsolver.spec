@@ -9,11 +9,6 @@
 
 %global llvm_maj_ver 24
 
-%ifarch x86_64 riscv64
-# Large kernel builds need the 32-job workers on both validation architectures.
-#!BuildConstraint: hardware:jobs 32
-%endif
-
 # consume too much time
 %bcond test 0
 %bcond sample 0

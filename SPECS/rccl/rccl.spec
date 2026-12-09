@@ -19,11 +19,6 @@
 %global lto_partitions %(nproc)
 %endif
 
-%ifarch x86_64 riscv64
-# Large kernel builds need the 32-job workers on both validation architectures.
-#!BuildConstraint: hardware:jobs 32
-%endif
-
 Name:           rccl
 Version:        %{rocm_version}
 Release:        %autorelease

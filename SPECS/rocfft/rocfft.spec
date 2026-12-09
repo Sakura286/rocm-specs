@@ -16,11 +16,6 @@
 %global llvm_maj_ver 24
 
 
-%ifarch riscv64
-# Generated GPU kernels require native workers with larger job slots.
-#!BuildConstraint: hardware:jobs 32
-%endif
-
 Name:           rocfft
 Version:        %{rocm_version}
 Release:        %autorelease

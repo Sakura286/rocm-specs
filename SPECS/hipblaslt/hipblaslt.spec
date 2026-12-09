@@ -23,11 +23,6 @@
 # The problem with the fork has been raised here.
 # https://github.com/ROCm/hipBLASLt/issues/908
 
-%ifarch x86_64 riscv64
-# Large kernel builds need the 32-job workers on both validation architectures.
-#!BuildConstraint: hardware:jobs 32
-%endif
-
 Name:           hipblaslt
 Version:        %{rocm_version}
 Release:        %autorelease
