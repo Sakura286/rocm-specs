@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -29,21 +29,18 @@ Release:        %autorelease
 Summary:        ROCm general matrix operations beyond BLAS
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocm-libraries
-#!RemoteAsset:  sha256:5b2bf3102ef1c04f9e5afad61f8da077e8fb6f34d6395d32d11906f7987d04ff
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipblaslt.tar.gz
+#!RemoteAsset:  sha256:01270735c4451975e0e16065b8d19b76d433b1284ea8b2f054d1c20791e10f49
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipblaslt.tar.gz
 # rocisa compiles the release-matched conversion glue into its Python module.
-#!RemoteAsset:  sha256:acc43368e45179c66492e90ba766f4a1001342f3eb244e378291baa4afa160ca
-Source1:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/stinkytofu.tar.gz
-Source2:        2003-upstream-true16-stinkytofu.patch
+#!RemoteAsset:  sha256:3a452c0c40abdef1326157892127a5495d3ff46f93ba8c359bc2ed281d69578c
+Source1:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/stinkytofu.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipblaslt
 
 %if %{with test}
-BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON
 BuildOption(conf):  -DHIPBLASLT_ENABLE_CLIENT=ON
 %else
-BuildOption(conf):  -DBUILD_CLIENTS_TESTS=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_CLIENT=OFF
 %endif
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON
@@ -53,9 +50,9 @@ BuildOption(conf):  -DHIPBLASLT_ENABLE_MARKER=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_OPENMP=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_ROCROLLER=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_SAMPLES=OFF
-BuildOption(conf):  -DTensile_LIBRARY_FORMAT=msgpack
-BuildOption(conf):  -DTensile_VERBOSE=1
-BuildOption(conf):  -DVIRTUALENV_BIN_DIR=%{_bindir}
+# Consume the distribution Origami package instead of the monorepo sibling.
+BuildOption(conf):  -DHIPBLASLT_ENABLE_THEROCK=ON
+BuildOption(conf):  -DTENSILELITE_BUILD_SHARED_LIBS=OFF
 BuildOption(conf):  -Dnanobind_ROOT=%(python3 -m nanobind --cmake_dir)
 BuildOption(conf):  -G Ninja
 # Offload bundle IDs require an explicit host environment component.
@@ -75,8 +72,6 @@ BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
-# Keep the upstream true16 conversion glue and installed library paired.
-BuildRequires:  rocm-stinkytofu-devel >= %{rocm_version}-5
 BuildRequires:  cmake(amd_comgr)
 BuildRequires:  rocm-hip-devel >= %{rocm_version}
 BuildRequires:  cmake(hip)
@@ -122,16 +117,12 @@ BuildRequires:  cmake(GTest)
 %patchlist
 # Patch from Fedora, change hard coded vendor paths
 1000-hipblaslt-tensilelite-use-system-paths.patch
-# https://github.com/ROCm/rocm-libraries/issues/2422
-1001-hipblaslt-find-origami-package.patch
 # use the distribution-provided nanobind instead of fetching/bundling it
 2001-hipblaslt-tensilelite-use-system-nanobind.patch
 # Heartbeat during tensilelite ParallelMap2 kernel generation: without periodic
 # output the silent phase trips OBS's logidlelimit and times out on slow workers
 # (riscv64 emulation). Same fix as mainline rocm-specs hipblaslt.
 2002-tensilelite-add-heartbeat-during-parallel-map.patch
-# Complete hipBLASLt side of merged upstream true16 operand support.
-2004-upstream-true16-hipblaslt.patch
 
 %global _description %{expand:
 hipBLASLt is a library that provides general matrix-matrix
@@ -165,7 +156,6 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 # find_package still links the separately built system StinkyTofu library.
 mkdir -p ../../shared
 tar -xf %{SOURCE1} -C ../../shared
-(cd ../../shared/stinkytofu && patch --fuzz=0 -p1 < %{SOURCE2})
 # Use the system compiler names in source-tree Tensile invocations.
 find tensilelite -type f -name "*.py" -exec sed -i 's/amdclang++/clang++/g; s/amdclang/clang/g' {} +
 
@@ -180,8 +170,8 @@ export PATH=%{rocmllvm_bindir}:$PATH
 %cmake_build --target _rocisa
 export PYTHONPATH="$PWD/%{_vpath_builddir}/tensilelite/rocisa:$PWD/tensilelite${PYTHONPATH:+:$PYTHONPATH}"
 ROCISA_BACKEND=rocisa python3 -m pytest -q -o addopts= \
-    --confcutdir=tensilelite/Tensile/Tests/unit \
-    tensilelite/Tensile/Tests/unit/test_amax_true16_activation.py
+    --confcutdir=tensilelite/tensilelite/Tests/unit \
+    tensilelite/tensilelite/Tests/unit/test_amax_true16_activation.py
 %cmake_build
 
 %install -a
@@ -190,7 +180,7 @@ rm -f %{buildroot}%{_datadir}/doc/hipblaslt/LICENSE.md
 %files
 %doc README.md
 %license LICENSE.md
-%{_libdir}/libhipblaslt.so.*
+%{_libdir}/libhipblaslt.so.1*
 %{_libdir}/hipblaslt/
 
 %files devel

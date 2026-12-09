@@ -4,12 +4,15 @@ Date: Sat, 1 Nov 2025 09:43:58 -0700
 Subject: [PATCH] hipblaslt tensilelite use fedora paths
 
 ---
- tensilelite/Tensile/Common/GlobalParameters.py | 2 +-
- tensilelite/Tensile/Toolchain/Validators.py    | 4 ++--
+ tensilelite/tensilelite/Common/GlobalParameters.py | 2 +-
+ tensilelite/tensilelite/Toolchain/Validators.py    | 4 ++--
  2 files changed, 3 insertions(+), 3 deletions(-)
 
-diff --git a/tensilelite/Tensile/Common/GlobalParameters.py b/tensilelite/Tensile/Common/GlobalParameters.py
-@@ -544,7 +544,7 @@
+diff --git a/tensilelite/tensilelite/Common/GlobalParameters.py b/tensilelite/tensilelite/Common/GlobalParameters.py
+index cf6ec3e..e94a82a 100644
+--- a/tensilelite/tensilelite/Common/GlobalParameters.py
++++ b/tensilelite/tensilelite/Common/GlobalParameters.py
+@@ -923,7 +923,7 @@ def assignGlobalParameters(config, isaInfoMap: Dict[IsaVersion, IsaInfo]):
          else:
              print2(" %24s: %8s (unspecified)" % (key, defaultValue))
  
@@ -18,10 +21,13 @@ diff --git a/tensilelite/Tensile/Common/GlobalParameters.py b/tensilelite/Tensil
      if "ROCM_PATH" in os.environ:
          globalParameters["ROCmPath"] = os.environ.get("ROCM_PATH")
      if "TENSILE_ROCM_PATH" in os.environ:
-diff --git a/tensilelite/Tensile/Toolchain/Validators.py b/tensilelite/Tensile/Toolchain/Validators.py
-@@ -30,8 +30,8 @@
+diff --git a/tensilelite/tensilelite/Toolchain/Validators.py b/tensilelite/tensilelite/Toolchain/Validators.py
+index 4f0a0bb..8db5e2c 100644
+--- a/tensilelite/tensilelite/Toolchain/Validators.py
++++ b/tensilelite/tensilelite/Toolchain/Validators.py
+@@ -30,9 +30,9 @@ from typing import List, NamedTuple, Union
  
- from Tensile.Common.Utilities import isRhel8, print2
+ from ..Common.Utilities import isRhel8, print2
  
 -DEFAULT_ROCM_BIN_PATH_POSIX = Path("/opt/rocm/bin")
 -DEFAULT_ROCM_LLVM_BIN_PATH_POSIX = Path("/opt/rocm/lib/llvm/bin")
@@ -30,5 +36,4 @@ diff --git a/tensilelite/Tensile/Toolchain/Validators.py b/tensilelite/Tensile/T
  DEFAULT_ROCM_BIN_PATH_WINDOWS = Path("C:/Program Files/AMD/ROCm")
  
  
--- 
-2.52.0
+ osSelect = lambda linux, windows: linux if os.name != "nt" else windows
