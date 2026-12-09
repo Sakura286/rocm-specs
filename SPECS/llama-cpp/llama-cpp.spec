@@ -59,6 +59,8 @@ BuildSystem:    cmake
 %if %{with rocm}
 # llama.cpp/ggml produces unstable output in riscv64 ROCm with default batch size
 Patch2000:      2000-limit-rocm-batch-size.patch
+# LLVM 24 HIP host pass rejects __device__ warp-size function in tile::ne initializer
+Patch2001:      2001-make-warp-size-host-device.patch
 %endif
 
 BuildOption(prep):  -n llama.cpp-%{version}

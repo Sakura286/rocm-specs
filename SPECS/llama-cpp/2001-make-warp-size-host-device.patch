@@ -1,0 +1,21 @@
+Subject: [PATCH] Make ggml_cuda_get_physical_warp_size callable from host
+
+LLVM 24 HIP rejects referencing this __device__ constexpr function from
+the host pass global initializer for tile<...>::ne in mma.cuh, which is
+instantiated via GGML_UNUSED_VARS on the host pass. The function body
+is a pure preprocessor constant (64 on HIP GFX8/GFX9, else 32) with no
+device-only intrinsics, so marking it __host__ __device__ preserves
+the per-target device values while allowing host-side instantiation.
+
+---
+--- a/ggml/src/ggml-cuda/common.cuh
++++ b/ggml/src/ggml-cuda/common.cuh
+@@ -424,7 +424,7 @@
+            t->op == GGML_OP_VIEW || t->op == GGML_OP_PERMUTE || t->op == GGML_OP_NONE;
+ }
+ 
+-static constexpr __device__ int ggml_cuda_get_physical_warp_size() {
++static constexpr __host__ __device__ int ggml_cuda_get_physical_warp_size() {
+ #if defined(GGML_USE_HIP) && (defined(__GFX9__) || defined(__GFX8__))
+     return 64;
+ #else
