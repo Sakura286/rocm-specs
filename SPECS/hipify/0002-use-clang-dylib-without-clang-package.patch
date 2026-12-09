@@ -1,0 +1,48 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] hipify: use the Clang dylib without loading the Clang
+ CMake package
+
+Distribution shim, no upstream equivalent: a standalone HIPIFY build
+linked against the Clang dylib (0001-prepare-hipify-cmake.patch links
+clang-cpp and LLVM) only needs CLANG_INCLUDE_DIRS and the clang-cpp
+shared library target, all of which ClangConfig.cmake defines alongside
+every exported Clang target. Loading that package pulls in ClangIR
+targets referencing MLIR and, with the static Clang archives, forces
+large optional build dependencies that this build does not use.
+Provide exactly the used variables/targets from the LLVM package
+instead, mirroring the variables/targets ClangConfig.cmake defines.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -38,8 +38,30 @@
+     message(FATAL_ERROR "HIPIFY_INCLUDE_IN_HIP_SDK is not targeting Visual Studio")
+   endif()
+ else()
+-  find_package(Clang REQUIRED CONFIG PATHS ${CMAKE_PREFIX_PATH})
+   find_package(LLVM REQUIRED CONFIG PATHS ${CMAKE_PREFIX_PATH})
++  # Distribution: do not call find_package(Clang) here. Loading
++  # ClangConfig.cmake pulls in every exported Clang target (including
++  # ClangIR targets that reference the MLIR package) and, with the static
++  # Clang archives, forces large optional build dependencies that a
++  # standalone HIPIFY build linked against the Clang dylib does not use
++  # (see 0001-prepare-hipify-cmake.patch: it links clang-cpp and LLVM).
++  # Provide exactly the used variables/targets from the LLVM package
++  # instead, mirroring the variables/targets ClangConfig.cmake defines.
++  # CLANG_INCLUDE_DIRS is the install prefix's include directory, which is
++  # also LLVM_INCLUDE_DIRS for a distribution LLVM/Clang installation.
++  set(CLANG_INCLUDE_DIRS "${LLVM_INCLUDE_DIRS}")
++  set(CLANG_CMAKE_DIR "${LLVM_CMAKE_DIR}/../clang")
++  set(CLANG_LINK_CLANG_DYLIB ON)
++  if(NOT TARGET clang-cpp)
++    add_library(clang-cpp SHARED IMPORTED)
++    set_target_properties(clang-cpp PROPERTIES
++      IMPORTED_LOCATION "${LLVM_LIBRARY_DIRS}/libclang-cpp.so")
++  endif()
++  if(NOT TARGET clang)
++    add_executable(clang IMPORTED)
++    set_target_properties(clang PROPERTIES
++      IMPORTED_LOCATION "${LLVM_TOOLS_BINARY_DIR}/clang")
++  endif()
+ 
+   message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}:")
+   message(STATUS "   - CMake module path     : ${LLVM_CMAKE_DIR}")

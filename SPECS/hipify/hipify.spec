@@ -23,6 +23,11 @@ BuildSystem:    cmake
 
 # Use the distribution LLVM layout.
 Patch0:         0001-prepare-hipify-cmake.patch
+# Avoid loading the full Clang CMake package (ClangIR/MLIR targets and the
+# static archives via clang-static/mlir-devel): HIPIFY links the clang-cpp
+# dylib. This drops clang-static, llvm-static and mlir-devel from the
+# buildroot.
+Patch1:         0002-use-clang-dylib-without-clang-package.patch
 
 BuildOption(prep):  -n HIPIFY-118b213d89bea7bb7bedddae3e5ec7b14d4a26c5
 
@@ -33,7 +38,6 @@ BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
 BuildRequires:  chrpath
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
-BuildRequires:  clang-static(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra-devel
 BuildRequires:  cmake
@@ -42,8 +46,6 @@ BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  lld-devel(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
-BuildRequires:  llvm-static(major) = %{llvm_maj_ver}
-BuildRequires:  mlir24-devel
 BuildRequires:  perl
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  rocm-llvm-macros
