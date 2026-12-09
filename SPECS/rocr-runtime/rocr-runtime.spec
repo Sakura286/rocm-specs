@@ -8,7 +8,7 @@
 
 %global upstreamname ROCR-Runtime
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -27,13 +27,11 @@ Release:        %autorelease
 Summary:        ROCm Runtime Library
 License:        NCSA
 URL:            https://github.com/ROCm/ROCR-Runtime
-#!RemoteAsset:  sha256:bd331f930503cecadbc6ee8e101805056441bd00f3220e46e75ff7993a9ea940
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/rocr-runtime.tar.gz
+#!RemoteAsset:  sha256:2ddd7d534a5137cfc05b8200c2d76690dbf66b69bf66091c899246e96c2ef43b
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/rocr-runtime.tar.gz
 BuildSystem:    cmake
 
 Patch0:         0001-Add-riscv64-support.patch
-# Merged upstream PR #11310; replaces distribution fence/pause overrides.
-Patch1:         0002-Replace-fence-instructions-for-riscv64.patch
 
 BuildOption(prep):  -n rocr-runtime
 
@@ -86,8 +84,6 @@ excluded tests for each ASIC, and a convenience script to run the test suite.
 %prep -a
 # Use llvm's static libs kfdtest
 sed -i -e 's@LLVM_LINK_LLVM_DYLIB@0@' libhsakmt/tests/kfdtest/CMakeLists.txt
-
-sed -i '/#include <memory>.*/a#include <cstdint>' runtime/hsa-runtime/core/inc/amd_elf_image.hpp
 
 %build -a
 %if 0%{kfdtest}
