@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 %global llvm_maj_ver 24
 
@@ -15,8 +15,8 @@ Release:        %autorelease
 Summary:        ROCm BLAS marshalling library
 License:        MIT
 URL:            https://github.com/ROCm/hipBLAS
-#!RemoteAsset:  sha256:453fa4099c8d5419fc2e2f03fd17c4b69b7d67a39259fa1841719189024d9fe0
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipblas.tar.gz
+#!RemoteAsset:  sha256:baf9ca5b0d50c4e8fca31e3f549970206427743b3d5e610749de51afefee6405
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipblas.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipblas
