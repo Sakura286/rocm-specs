@@ -3,22 +3,21 @@ From: Sakura286 <chenxuan@iscas.ac.cn>
 Date: Fri, 6 Mar 2026 16:49:43 +0800
 Subject: [PATCH 6/6] use system path instead of default
 
-ROCm 10.1 adaptation: omit FindROCmSMI.cmake removed upstream.
+ROCm 10.1+ adaptation: FindROCmSMI.cmake is no longer shipped upstream.
 
 ---
  Tensile/Common.py                           | 2 +-
  Tensile/Source/CMakeLists.txt               | 4 ++--
  Tensile/Source/FindHIP.cmake                | 4 ++--
- Tensile/Source/cmake/FindROCmSMI.cmake      | 2 +-
  Tensile/Tests/hipModuleLoad_timing/Makefile | 6 +++---
  Tensile/Utilities/Toolchain.py              | 5 ++---
- 6 files changed, 11 insertions(+), 12 deletions(-)
+ 5 files changed, 10 insertions(+), 11 deletions(-)
 
 diff --git a/Tensile/Common.py b/Tensile/Common.py
-index 90c579e..3589e01 100644
+index 8f8e831..7dd87d0 100644
 --- a/Tensile/Common.py
 +++ b/Tensile/Common.py
-@@ -2415,7 +2415,7 @@ def assignGlobalParameters( config, capabilitiesCache: Optional[dict] = None ):
+@@ -2531,7 +2531,7 @@ def assignGlobalParameters( config, capabilitiesCache: Optional[dict] = None, *,
    if "KeepBuildTmp" in config:
      globalParameters["KeepBuildTmp"] = config["KeepBuildTmp"]
  
@@ -28,7 +27,7 @@ index 90c579e..3589e01 100644
      globalParameters["ROCmPath"] = os.environ.get("ROCM_PATH")
    if "TENSILE_ROCM_PATH" in os.environ:
 diff --git a/Tensile/Source/CMakeLists.txt b/Tensile/Source/CMakeLists.txt
-index b96e308..c756756 100644
+index 63b01ee..a90246d 100644
 --- a/Tensile/Source/CMakeLists.txt
 +++ b/Tensile/Source/CMakeLists.txt
 @@ -26,7 +26,7 @@ cmake_minimum_required(VERSION 3.13)
@@ -43,7 +42,7 @@ index b96e308..c756756 100644
 @@ -65,7 +65,7 @@ CMAKE_DEPENDENT_OPTION(TENSILE_BUILD_CLIENT "Build the benchmarking client" ON
                          "TENSILE_USE_HIP" OFF)
  
- if(TENSILE_USE_HIP)
+ if(TENSILE_USE_HIP AND NOT TARGET hip::host)
 -    find_package(HIP REQUIRED CONFIG PATHS ${ROCM_PATH_ENV_VALUE} /opt/rocm)
 +    find_package(HIP REQUIRED CONFIG PATHS ${ROCM_PATH_ENV_VALUE} /usr)
  endif()
@@ -90,7 +89,7 @@ index 671167d..2177143 100644
  hipModuleLoadTiming.out: hipModuleLoadTiming.o
  	$(CXX) -o $@ $(LIBFLAGS) $^
 diff --git a/Tensile/Utilities/Toolchain.py b/Tensile/Utilities/Toolchain.py
-index e3de82b..e6ee7f3 100644
+index 1bcc8bb..33f6034 100644
 --- a/Tensile/Utilities/Toolchain.py
 +++ b/Tensile/Utilities/Toolchain.py
 @@ -29,8 +29,8 @@ from subprocess import PIPE, run
@@ -104,7 +103,7 @@ index e3de82b..e6ee7f3 100644
  DEFAULT_ROCM_BIN_PATH_WINDOWS = Path("C:/Program Files/AMD/ROCm")
  
  
-@@ -89,7 +89,6 @@ def _posixSearchPaths() -> List[Path]:
+@@ -93,7 +93,6 @@ def _posixSearchPaths() -> List[Path]:
      if os.environ.get("ROCM_PATH"):
          for p in os.environ["ROCM_PATH"].split(os.pathsep):
              searchPaths.append(Path(p) / "bin")

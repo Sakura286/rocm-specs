@@ -7,7 +7,7 @@
 
 %global srcname tensile
 %global upstreamname Tensile
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 Name:           python-%{srcname}
 Version:        %{rocm_version}
@@ -15,9 +15,9 @@ Release:        %autorelease
 Summary:        Tool for creating benchmark-driven backend libraries for GEMMs
 License:        MIT
 URL:            https://github.com/ROCm/Tensile
-# ROCm 10.1.0 source release uses the therock-10.1 tag.
-#!RemoteAsset:  sha256:336bd361e2e3a058553cdc48b13bde1eab61ea724360a87fa6cb323800496610
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/tensile.tar.gz
+# ROCm 10.2.0 source release uses the therock-10.2 tag.
+#!RemoteAsset:  sha256:c8bd81ab821a53a6eb01987bc1475e7e1e78b8b4349ec95a46f8e55f6d2f7aa6
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/tensile.tar.gz
 BuildArch:      noarch
 BuildSystem:    pyproject
 
@@ -27,6 +27,10 @@ BuildOption(install):  -l %{upstreamname}
 
 BuildRequires:  pyproject-rpm-macros
 BuildRequires:  pkgconfig(python3)
+# Release tarballs ship setup.py only (no pyproject.toml); the pyproject
+# BuildSystem falls back to setuptools' legacy PEP 517 backend.
+BuildRequires:  python3dist(setuptools)
+BuildRequires:  python3dist(wheel)
 
 Requires:       cmake-filesystem
 Requires:       hipcc
