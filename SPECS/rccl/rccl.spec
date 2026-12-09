@@ -188,6 +188,9 @@ LLVM_PROFILE_FILE="$PWD/rccl-micro-%%p.profraw" \
 
 %files test
 %{_bindir}/rccl-UnitTests*
+%{_bindir}/librccl-micro-dv-provider-fake-ionic-no-gda.so
+%{_bindir}/librccl-micro-dv-provider-fake-ionic.so
+%{_bindir}/librccl-micro-dv-provider-fake-mlx5.so
 %{_bindir}/librccl-test-profiler-stub.so
 %{_bindir}/rccl/
 
