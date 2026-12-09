@@ -8,7 +8,7 @@
 # hipCUB need GPU to run test
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -20,8 +20,8 @@ Release:        %autorelease
 Summary:        ROCm port of CUDA CUB (header-only)
 License:        BSD-3-Clause AND MIT
 URL:            https://github.com/ROCm/rocm-libraries
-#!RemoteAsset:  sha256:e6fedbf9d03c242be7a4d44cfb6016214f3b4120a1ff8d422f4a49add629efe4
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/hipcub.tar.gz
+#!RemoteAsset:  sha256:e3646718f2cf7b621a4bd0268f9703d141fc7f37dcbc4971abd03e1e19be6d35
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/hipcub.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipcub
