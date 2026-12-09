@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 %global llvm_maj_ver 24
 
@@ -20,8 +20,8 @@ Release:        %autorelease
 Summary:        Next generation LAPACK implementation for ROCm platform
 License:        BSD-3-Clause AND BSD-2-Clause
 URL:            https://github.com/ROCm/rocSOLVER
-#!RemoteAsset:  sha256:5c8a54fe17245f2d81ccf4f6c3491cfe61448dac44945c13eccf1ffd0cdfee67
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocsolver.tar.gz
+#!RemoteAsset:  sha256:7f4271546c1dfc960f2f02f5a5a2cd6cf27ffed1699fee685c13bb764908feaa
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocsolver.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocsolver
@@ -45,7 +45,6 @@ BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_AR=%{rocmllvm_bindir}/llvm-ar
 BuildOption(conf):  -DCMAKE_RANLIB=%{rocmllvm_bindir}/llvm-ranlib
 BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
-BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DROCM_SYMLINK_LIBS=OFF
 BuildOption(conf):  -DHIP_PLATFORM=amd
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
