@@ -13,7 +13,7 @@
 # What LLVM is upstream using (use LLVM_VERSION_MAJOR from cmake/Modules/LLVMVersion.cmake):
 %global llvm_maj_ver 24
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 %global source_tag therock-%{rocm_release}
@@ -44,7 +44,7 @@ Summary:        Various AMD ROCm LLVM related services
 # hipcc is MIT, device-libs are NCSA, comgr is Apache-2.0 WITH LLVM-exception:
 License:        (Apache-2.0 WITH LLVM-exception OR NCSA) AND Apache-2.0 WITH LLVM-exception AND NCSA AND MIT
 URL:            https://github.com/ROCm/llvm-project
-#!RemoteAsset:  sha256:db317aadb90366b61af0fd93b0ccf3cefe70a18e4e37c23744d968ea6f900654
+#!RemoteAsset:  sha256:a1955ec80de8cb48dc6302a88b57e50d6af944e0715afc794d266c7660e321a6
 Source0:        %{url}/archive/refs/tags/%{source_tag}.tar.gz
 Source1:        rocm-llvm.prep.in
 
@@ -72,25 +72,8 @@ BuildRequires:  rocm-cmake >= %{rocm_version}
 %patchlist
 # https://salsa.debian.org/rocm-team/rocm-llvm/-/merge_requests/2
 0001-Use-signed-char-in-comgr-building.patch
-# https://github.com/ROCm/llvm-project/commit/f327d0b1b4bc61ef9042747ffa77e70b92254c11
-1001-comgr-use-feature-bitsets.patch
-# Follow-up to 1001; retain upstream regression with 10.1 test context.
-# https://github.com/ROCm/llvm-project/commit/6b5ccd0e88b0eb23ba3103e730b8efd26ac9e8f8
-1002-comgr-sramecc-on-off-modes.patch
-# https://github.com/ROCm/llvm-project/commit/5778526e3e788f8fa60bd8a8b37b2b737a1413ee
-1003-comgr-independent-cache-tags.patch
-# https://github.com/ROCm/llvm-project/commit/25affef0d99027aee4dcdf573e6b2b9d174b04eb
-1004-device-libs-update-stale-tests.patch
-# https://github.com/ROCm/llvm-project/commit/3acdcc1e8f1feb831aa7e0238d8c850d2266799c
-1005-comgr-subarch-triples.patch
-# Depends on 1005.
-# https://github.com/ROCm/llvm-project/commit/2bc76dfeecf71b94d0f83487dadc42e75a2d1362
-1006-comgr-unbundle-subarch-tests.patch
 # https://github.com/ROCm/llvm-project/commit/fad9cb3d631c287314e2de2f190274fb8c866a01
 1007-comgr-gfx125-xnack-tests.patch
-# Independent test-unit hunk only; dynamic LLVM linkage is retained.
-# https://github.com/ROCm/llvm-project/commit/feb6bdbb08b2c55077377cd3e0a36bbcd04e49a0
-1008-comgr-gtest-llvm-support.patch
 # Follow-up to 1007: generic gfx12.5 does not expose selectable XNACK.
 # https://github.com/ROCm/llvm-project/commit/1c1a11bcabbfda3f52d8541f5536bf69c95941e4
 1009-comgr-gfx125-generic-feature-tests.patch
@@ -239,7 +222,6 @@ check_status=0
 # OCL.cmake mirrors the relative install path below the build directory.
 # Point Clang's --rocm-path at those freshly built libraries, not the host.
 ln -s %{amd_device_libs_install_dir} build-devicelibs/amdgcn
-# Upstream 1004 accounts for non-foldable reciprocal intrinsics in lgamma_r.
 %{?with_device_libs_test:%ctest || check_status=1}
 
 # Test comgr
