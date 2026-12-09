@@ -9,7 +9,7 @@
 # which needs GPU to run
 %bcond test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -21,8 +21,8 @@ Release:        %autorelease
 Summary:        ROCm random number generator
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocRAND
-#!RemoteAsset:  sha256:13e45fa58ab9e06834565719ce3b8545a666d35d621576a2e40fa091763011fc
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocrand.tar.gz
+#!RemoteAsset:  sha256:5472d93d941155840b51182bf6787724d6ab23c6b8a7277ac3e53982f1a48e8e
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocrand.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocrand
