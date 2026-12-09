@@ -7,7 +7,7 @@
 # amdSMI's gtest client (amdsmitst) needs GPU/driver to run
 %bcond run_test 0
 
-%global rocm_release 10.1
+%global rocm_release 10.2
 %global rocm_patch 0
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
@@ -27,9 +27,9 @@ Summary:        AMD System Management Interface
 # Bundled esmi_ib_library is NCSA
 License:        MIT AND (GPL-2.0-only WITH Linux-syscall-note) AND NCSA
 URL:            https://github.com/ROCm/amdsmi
-# ROCm 10.1.0 source release uses the therock-10.1 tag.
-#!RemoteAsset:  sha256:550ecc98dd7e73f7b70fb0c0eeb66fa3bc9fba19644622e76dfb67f8529e1a70
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.1/amdsmi.tar.gz
+# ROCm 10.2.0 source release uses the therock-10.2 tag.
+#!RemoteAsset:  sha256:2afc1725b8216b488a9d84756516140815e703343ac753b66141f1fe6ff2a25c
+Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-10.2/amdsmi.tar.gz
 #!RemoteAsset:  sha256:8f9cf10922276ca35872ca0bc27e29e717a472ba704a575c5497622b62049e75
 Source1:        https://github.com/amd/esmi_ib_library/archive/%{esmi_commit}/esmi_ib_library-%{esmi_commit}.tar.gz
 BuildSystem:    cmake
