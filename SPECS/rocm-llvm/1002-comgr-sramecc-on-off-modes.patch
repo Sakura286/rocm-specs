@@ -1,0 +1,120 @@
+From 6b5ccd0e88b0eb23ba3103e730b8efd26ac9e8f8 Mon Sep 17 00:00:00 2001
+From: Chinmay Deshpande <chdeshpa@amd.com>
+Date: Fri, 9 Oct 2026 16:05:27 -0700
+Subject: [PATCH] [Comgr] Key sramecc feature on on/off modes (#4895)
+
+Comgr advertised and accepted sramecc for any target supporting SRAMECC,
+while TargetParser accepts the target ID modifier only with on/off
+modes. A hardwired-on SRAMECC target would report "any" in ISA metadata
+yet reject :sramecc+/-. Use FEAT_SRAMECC_ON_OFF_MODES, matching xnack.
+
+No current target differed when the commit landed, so behavior was
+unchanged at that time. Extend isa-enumeration to check that every
+advertised feature is accepted and every omitted one rejected.
+
+Upstream: https://github.com/ROCm/llvm-project/commit/6b5ccd0e88b0eb23ba3103e730b8efd26ac9e8f8
+Backport: ROCm 10.2 (therock-10.2, bdc35841c97ff51400273b91d7bc05c96e19c2d9)
+predates this commit, so 10.1's equivalent patch was dropped by mistake when
+upgrading. The changed lines are byte-identical to upstream; only context
+lines and hunk offsets follow therock-10.2, and the commit message is
+extended.
+
+This matters now because llvm-snapshot b1de84e sets FEAT_SRAMECC_SUPPORT for
+gfx1250/gfx1250-strict without FEAT_SRAMECC_ON_OFF_MODES (SRAMECC is
+hardwired on), so clang rejects gfx1250-strict:sramecc+. Comgr builds
+against that system TargetParser via 2000-comgr-support-system-llvm.patch;
+without this fix it advertised the modifier and get-data-isa-name.cl failed.
+The vendored llvm/ tree in therock-10.2 still lacks
+FEAT_SRAMECC_ON_OFF_MODES, so a superproject build of comgr against that
+tree would not compile; this recipe only builds amd/comgr against the
+installed LLVM 24.
+
+---
+diff --git a/amd/comgr/src/comgr-metadata.cpp b/amd/comgr/src/comgr-metadata.cpp
+--- a/amd/comgr/src/comgr-metadata.cpp
++++ b/amd/comgr/src/comgr-metadata.cpp
+@@ -487,7 +487,7 @@
+   return (Feature.drop_back() == "xnack" &&
+           Features.test(AMDGPU::FEAT_XNACK_ON_OFF_MODES)) ||
+          (Feature.drop_back() == "sramecc" &&
+-          Features.test(AMDGPU::FEAT_SRAMECC_SUPPORT));
++          Features.test(AMDGPU::FEAT_SRAMECC_ON_OFF_MODES));
+ }
+ 
+ const char *getIsaName(size_t Index) {
+@@ -527,7 +527,7 @@
+   if (Features.test(AMDGPU::FEAT_XNACK_ON_OFF_MODES)) {
+     FeaturesNode["xnack"] = Doc.getNode("any", /*Copy=*/true);
+   }
+-  if (Features.test(AMDGPU::FEAT_SRAMECC_SUPPORT)) {
++  if (Features.test(AMDGPU::FEAT_SRAMECC_ON_OFF_MODES)) {
+     FeaturesNode["sramecc"] = Doc.getNode("any", /*Copy=*/true);
+   }
+ 
+diff --git a/amd/comgr/test-lit/comgr-sources/isa-enumeration.c b/amd/comgr/test-lit/comgr-sources/isa-enumeration.c
+--- a/amd/comgr/test-lit/comgr-sources/isa-enumeration.c
++++ b/amd/comgr/test-lit/comgr-sources/isa-enumeration.c
+@@ -82,6 +82,33 @@
+   ExpectedIsaCount = sizeof(ExpectedIsaNames) / sizeof(ExpectedIsaNames[0])
+ };
+ 
++// Return whether Features advertises Feature. Features must agree with target
++// ID validation: an advertised feature is selectable, and an omitted one, such
++// as hardwired-on gfx1250 xnack, is rejected.
++static bool queryFeature(const char *Name, amd_comgr_metadata_node_t Features,
++                         const char *Feature) {
++  amd_comgr_metadata_node_t Val, Root;
++  bool Advertised = amd_comgr_metadata_lookup(Features, Feature, &Val) ==
++                    AMD_COMGR_STATUS_SUCCESS;
++  if (Advertised) {
++    amd_comgr_(destroy_metadata(Val));
++  }
++
++  char FeatureName[256];
++  snprintf(FeatureName, sizeof(FeatureName), "%s:%s+", Name, Feature);
++  bool Selectable = amd_comgr_get_isa_metadata(FeatureName, &Root) ==
++                    AMD_COMGR_STATUS_SUCCESS;
++  if (Selectable) {
++    amd_comgr_(destroy_metadata(Root));
++  }
++
++  if (Advertised != Selectable) {
++    fail("%s: Features.%s advertised %d, but %s accepted %d", Name, Feature,
++         Advertised, FeatureName, Selectable);
++  }
++  return Advertised;
++}
++
+ int main(int argc, char *argv[]) {
+   size_t IsaCount;
+   bool Seen[ExpectedIsaCount] = {false};
+@@ -90,8 +117,8 @@ int main(int argc, char *argv[]) {
+     fail("Expected %zu ISAs, got %zu", (size_t)ExpectedIsaCount, IsaCount);
+   for (size_t i = 0; i < IsaCount; i++) {
+     const char *Name;
+-    bool sramecc = false, xnack = false;
+-    amd_comgr_metadata_node_t Root, Features, Val;
++    bool sramecc, xnack;
++    amd_comgr_metadata_node_t Root, Features;
+     amd_comgr_(get_isa_name(i, &Name));
+ 
+     // Compare sets rather than relying on TargetParser's enumeration order.
+@@ -108,16 +135,8 @@
+     amd_comgr_(get_isa_metadata(Name, &Root));
+     amd_comgr_(metadata_lookup(Root, "Features", &Features));
+ 
+-    if (amd_comgr_metadata_lookup(Features, "sramecc", &Val) ==
+-        AMD_COMGR_STATUS_SUCCESS) {
+-      sramecc = true;
+-      amd_comgr_(destroy_metadata(Val));
+-    }
+-    if (amd_comgr_metadata_lookup(Features, "xnack", &Val) ==
+-        AMD_COMGR_STATUS_SUCCESS) {
+-      xnack = true;
+-      amd_comgr_(destroy_metadata(Val));
+-    }
++    sramecc = queryFeature(Name, Features, "sramecc");
++    xnack = queryFeature(Name, Features, "xnack");
+ 
+     printf("%s\n", Name);
+ 

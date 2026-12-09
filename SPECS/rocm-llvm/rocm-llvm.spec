@@ -72,6 +72,10 @@ BuildRequires:  rocm-cmake >= %{rocm_version}
 %patchlist
 # https://salsa.debian.org/rocm-team/rocm-llvm/-/merge_requests/2
 0001-Use-signed-char-in-comgr-building.patch
+# Advertise sramecc only where TargetParser accepts the modifier; LLVM 24
+# hardwires SRAMECC on for gfx1250/gfx1250-strict (no on/off modes).
+# https://github.com/ROCm/llvm-project/commit/6b5ccd0e88b0eb23ba3103e730b8efd26ac9e8f8
+1002-comgr-sramecc-on-off-modes.patch
 # https://github.com/ROCm/llvm-project/commit/fad9cb3d631c287314e2de2f190274fb8c866a01
 1007-comgr-gfx125-xnack-tests.patch
 # `IncludeMaterializationTest` links llvm_gtest_main without LLVM Support.
