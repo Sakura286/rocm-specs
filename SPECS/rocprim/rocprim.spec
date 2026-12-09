@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global rocm_version 10.1.0
+%global rocm_version 10.2.0
 
 %global llvm_maj_ver 24
 
@@ -15,8 +15,8 @@ Release:        %autorelease
 Summary:        ROCm parallel primatives
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocPRIM
-#!RemoteAsset:  sha256:feea175561e6c251837e506af93d4567f4793dd2b083ab302bf8edfb295e41bf
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.1/rocprim.tar.gz
+#!RemoteAsset:  sha256:eb82add0b6b83ed5470e2e9bc28b0cdd387f0be222a05cdaf3b2db4302fd260a
+Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-10.2/rocprim.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n rocprim
