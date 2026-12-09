@@ -1,31 +1,42 @@
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Subject: [PATCH] bunnies_mi400: pass tdm_group1 data as uint32x8 to
+Subject: [PATCH] bunnies_mi400: pass tdm descriptor data as uint32xN to
  tensor load/store builtins
 
 Distribution shim for LLVM 24: __builtin_amdgcn_tensor_load_to_lds and
-__builtin_amdgcn_tensor_store_from_lds expect the tdm_group1 operand
-as uint32x8, and tdm_group1::data already is uint32x8. The previous
-std::bit_cast<int32x8>(d1.data) passed an int32x8 ext_vector_type,
-which LLVM 24 no longer implicitly converts to uint32x8. Pass d1.data
-directly, as the other call sites in cdna5 (e.g. direct_wgrad) do.
+__builtin_amdgcn_tensor_store_from_lds expect every vector operand
+after the first as unsigned ext_vector_type (uint32x8/uint32x4), and
+tdm_group1..4::data already have those unsigned types. The previous
+std::bit_cast<int32x8>/<int32x4> casts passed signed ext_vector_types,
+which LLVM 24 no longer implicitly converts to unsigned. Pass the
+.data members directly, as the other call sites in cdna5 (e.g.
+direct_wgrad) do. The wmma bit_casts are unchanged: those builtins
+take signed int32 vectors in LLVM 24.
 
 --- a/src/hipconv/src/arch/cdna5/bunnies_mi400.hpp
 +++ b/src/hipconv/src/arch/cdna5/bunnies_mi400.hpp
-@@ -1195,7 +1195,7 @@
-                                               tdm_group4 const& d4)
+@@ -1196,8 +1196,8 @@
      {
          __builtin_amdgcn_tensor_load_to_lds(d0.data,
 -                                            std::bit_cast<int32x8>(d1.data),
+-                                            std::bit_cast<int32x4>(d2.data),
+-                                            std::bit_cast<int32x4>(d3.data),
+-                                            std::bit_cast<int32x8>(d4.data),
 +                                            d1.data,
-                                             std::bit_cast<int32x4>(d2.data),
-                                             std::bit_cast<int32x4>(d3.data),
-                                             std::bit_cast<int32x8>(d4.data),
-@@ -1209,7 +1209,7 @@
-                                                  tdm_group4 const& d4)
++                                            d2.data,
++                                            d3.data,
++                                            d4.data,
+                                             CachePolicy);
+     }
+@@ -1210,8 +1210,8 @@
      {
          __builtin_amdgcn_tensor_store_from_lds(d0.data,
 -                                               std::bit_cast<int32x8>(d1.data),
+-                                               std::bit_cast<int32x4>(d2.data),
+-                                               std::bit_cast<int32x4>(d3.data),
+-                                               std::bit_cast<int32x8>(d4.data),
 +                                               d1.data,
-                                                std::bit_cast<int32x4>(d2.data),
-                                                std::bit_cast<int32x4>(d3.data),
-                                                std::bit_cast<int32x8>(d4.data),
++                                               d2.data,
++                                               d3.data,
++                                               d4.data,
+                                                CachePolicy);
+     }

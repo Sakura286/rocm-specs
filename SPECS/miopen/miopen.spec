@@ -109,7 +109,7 @@ Requires:       gcc-c++
 2002-workaround-half-float-expr-deduction.patch
 # Locate LLVM 24 under /usr/lib64, relative to the /usr ROCm prefix.
 2004-fix-clang-rel-path.patch
-# Pass tdm_group1 data as uint32x8 to the tensor load/store builtins.
+# Pass tdm descriptor data as uint32xN to the tensor load/store builtins.
 2005-bunnies-mi400-tdm-group1-uint32x8.patch
 
 %global _description %{expand:
