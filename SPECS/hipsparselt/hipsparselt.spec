@@ -97,6 +97,9 @@ BuildRequires:  pkgconfig(msgpack)
 BuildRequires:  pkgconfig(python3)
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  python3dist(joblib)
+# Let joblib/loky reap Tensile workers when one dies; without psutil it falls
+# back to pgrep, which the minimal build root does not provide.
+BuildRequires:  python3dist(psutil)
 BuildRequires:  python3dist(pytest)
 BuildRequires:  python3dist(packaging)
 BuildRequires:  python3dist(filelock)
