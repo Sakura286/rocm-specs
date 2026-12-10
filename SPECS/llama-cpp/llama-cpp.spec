@@ -61,6 +61,8 @@ BuildSystem:    cmake
 Patch2000:      2000-limit-rocm-batch-size.patch
 # LLVM 24 HIP host pass rejects __device__ warp-size function in tile::ne initializer
 Patch2001:      2001-make-warp-size-host-device.patch
+# riscv64 HIP defaults plain char to unsigned; Q8 MMQ quants must be int8_t
+Patch2002:      2002-use-int8-for-q8-quants.patch
 %endif
 
 BuildOption(prep):  -n llama.cpp-%{version}
