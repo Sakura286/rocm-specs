@@ -1,0 +1,33 @@
+--- a/tensilelite/tensilelite/TensileCreateLibrary/Run.py
++++ b/tensilelite/tensilelite/TensileCreateLibrary/Run.py
+@@ -230,6 +230,7 @@
+     cuoccupancy: int
+     pgr: int
+     mathclk: int
++    customKernelDef: Optional[dict] = None
+ 
+ 
+ def _stinky_asm_verify_wanted(isa: IsaVersion) -> bool:
+@@ -507,7 +508,9 @@
+             src = memDecompress(src)
+         f.write(src)
+ 
+-    minResult = KernelMinResult(result.err, result.cuoccupancy, result.pgr, result.mathclk)
++    minResult = KernelMinResult(
++        result.err, result.cuoccupancy, result.pgr, result.mathclk, result.customKernelDef
++    )
+     return path, isa, wfsize, minResult
+ 
+ def writeHelpers(
+@@ -785,7 +788,10 @@
+             processed_kernel = unaryProcessKernelSource(kernel)
+             written_kernel = unaryWriteAssembly(processed_kernel)
+             assembled_kernel = assemble(written_kernel)
+-            return processed_kernel
++            # Only the small post-codegen fields are consumed later.  Returning
++            # the full KernelCodeGenResult kept every compressed assembly source
++            # alive in the parent process and exhausted 20.9 GiB workers.
++            return assembled_kernel
+         return composed_function
+ 
+     results = ParallelMap2(

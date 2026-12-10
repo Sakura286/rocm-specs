@@ -36,6 +36,10 @@ Source3:        0001-hipblaslt-tensilelite-use-system-paths.patch
 Source4:        2000-tensilelite-add-heartbeat-during-parallel-map.patch
 # Use the distribution nanobind for the bundled hipBLASLt sources.
 Source5:        2001-hipblaslt-tensilelite-use-system-nanobind.patch
+# Keep only the small post-codegen fields in the parent process; the full
+# KernelCodeGenResult list retained every compressed assembly source and
+# exhausted 20.9 GiB riscv64 workers at the end of sparse codegen.
+Source6:        2002-tensilelite-return-minimal-kernel-results.patch
 BuildSystem:    cmake
 
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
@@ -161,6 +165,7 @@ tar -xf %{SOURCE2} -C ../../../shared
 patch --fuzz=0 -p1 < %{SOURCE3}
 patch --fuzz=0 -p1 < %{SOURCE4}
 patch --fuzz=0 -p1 < %{SOURCE5}
+patch --fuzz=0 -p1 < %{SOURCE6}
 find tensilelite -type f -name "*.py" -exec sed -i 's/amdclang++/clang++/g; s/amdclang/clang/g' {} +
 cd ..
 
