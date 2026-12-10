@@ -146,11 +146,12 @@ sed -i -e 's@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-am
 # DeviceLinker.cmake invokes DL_CLANG directly for its fat-object compiles,
 # bypassing CMAKE_CXX_COMPILER_ARG1 above; without an explicit target clang
 # falls back to the native triple without an environment component, which
-# clang-offload-bundler rejects. Pass the same target/resource-dir here.
+# clang-offload-bundler rejects. Pass the same target/resource-dir here
+# (clang-resource lives in the %conf dir, the parent of PROJECT_BINARY_DIR).
 %ifarch riscv64
-sed -i 's@COMMAND ${DL_CLANG}$@COMMAND ${DL_CLANG} --target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform} -resource-dir=${PROJECT_BINARY_DIR}/clang-resource@' cmake/DeviceLinker.cmake
+sed -i 's@COMMAND ${DL_CLANG}$@COMMAND ${DL_CLANG} --target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform} -resource-dir=${PROJECT_BINARY_DIR}/../clang-resource@' cmake/DeviceLinker.cmake
 %else
-sed -i 's@COMMAND ${DL_CLANG}$@COMMAND ${DL_CLANG} --target=%{_target_cpu}-openruyi-linux-gnu -resource-dir=${PROJECT_BINARY_DIR}/clang-resource@' cmake/DeviceLinker.cmake
+sed -i 's@COMMAND ${DL_CLANG}$@COMMAND ${DL_CLANG} --target=%{_target_cpu}-openruyi-linux-gnu -resource-dir=${PROJECT_BINARY_DIR}/../clang-resource@' cmake/DeviceLinker.cmake
 %endif
 
 %conf -p
