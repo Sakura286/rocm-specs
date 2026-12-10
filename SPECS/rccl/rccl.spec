@@ -11,10 +11,10 @@
 
 %global llvm_maj_ver 24
 
-# Linking AMD device libs code takes too much time
-# Set --lto-partitions can accelerate, but even --lto-partitions=4 is killed for OOM on riscv64
-# ROCm 10.2.0 also OOMs in ld.lld (LLVM ERROR: out of memory, AMDGPU codegen, 20.9 GiB
-# worker memory limit) with --lto-partitions=2, so keep device LTO codegen serial on riscv64.
+# --lto-partitions only applies to the legacy -fgpu-rdc device LTO link
+# (see the %prep sed below, emitted only when ENABLE_DEVICE_LINKER=OFF);
+# even --lto-partitions=1 OOMs that monolithic link on riscv64, which is
+# why the assembly-extract device linker is enabled below.
 %ifarch riscv64
 %global lto_partitions 1
 %else
@@ -59,11 +59,18 @@ BuildOption(conf):  -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=ROCM_PATH
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON
 BuildOption(conf):  -DBUILD_TESTS=ON
 BuildOption(conf):  -DROCTX=ON
-# 10.2 defaults to a new assembly-extract device linker whose tooling and
-# codegen have not been validated against the openRuyi LLVM snapshot and the
-# versioned resource-dir layout used here; keep the -fgpu-rdc path that 10.1
-# was validated with.
-BuildOption(conf):  -DENABLE_DEVICE_LINKER=OFF
+# 10.2 upstream default: assembly-extract device linker. Per-kernel device
+# code is compiled to native objects and linked with ld.lld directly,
+# avoiding the monolithic -fgpu-rdc device LTO link of all bitcode files
+# that OOMs the 21.8 GB riscv64 workers even with --lto-partitions=1. The
+# pipeline discovers clang/clang-offload-bundler/ld.lld next to
+# CMAKE_CXX_COMPILER (%{rocmllvm_bindir}), which is already on PATH here.
+BuildOption(conf):  -DENABLE_DEVICE_LINKER=ON
+%ifarch riscv64
+# Host objects are fat (-ffat-lto-objects); link with native code only to
+# avoid a FullLTO host link (same fix as rocsparse).
+BuildOption(conf):  -DCMAKE_SHARED_LINKER_FLAGS=-fno-lto
+%endif
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 
