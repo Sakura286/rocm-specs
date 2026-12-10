@@ -65,6 +65,9 @@ Patch2001:      2001-make-warp-size-host-device.patch
 Patch2002:      2002-use-int8-for-q8-quants.patch
 %endif
 
+# RISC-V RVV iq4_nl/mxfp4 vec_dot dropped an odd trailing block
+Patch2003:      2003-rvv-iq4nl-mxfp4-odd-tail.patch
+
 BuildOption(prep):  -n llama.cpp-%{version}
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DLLAMA_BUILD_NUMBER=%{build_number}
