@@ -64,7 +64,7 @@ BuildOption(conf):  -DROCTX=ON
 # avoiding the monolithic -fgpu-rdc device LTO link of all bitcode files
 # that OOMs the 21.8 GB riscv64 workers even with --lto-partitions=1. The
 # pipeline discovers clang/clang-offload-bundler/ld.lld next to
-# CMAKE_CXX_COMPILER (%{rocmllvm_bindir}), which is already on PATH here.
+# CMAKE_CXX_COMPILER (rocmllvm_bindir), which is already on PATH here.
 BuildOption(conf):  -DENABLE_DEVICE_LINKER=ON
 %ifarch riscv64
 # Host objects are fat (-ffat-lto-objects); link with native code only to
@@ -143,6 +143,15 @@ sed -i -e 's@set(CMAKE_INSTALL_LIBDIR@#set(CMAKE_INSTALL_LIBDIR@' cmake/Dependen
 # -amdgpu-s-branch-bits and -amdgpu-long-branch-factor=2 are needed to avoid 'branch size exceed simm16' error
 # --lto-partitions parallelizes the GPU LTO codegen (capped on riscv64, see lto_partitions above)
 sed -i -e 's@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16")@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-s-branch-bits=15" "SHELL:-Xoffload-linker -mllvm=-amdgpu-long-branch-factor=2" "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16" "SHELL:-Xoffload-linker --lto-partitions=%{lto_partitions}" "SHELL:-Xoffload-linker --verbose")@' src/CMakeLists.txt
+# DeviceLinker.cmake invokes DL_CLANG directly for its fat-object compiles,
+# bypassing CMAKE_CXX_COMPILER_ARG1 above; without an explicit target clang
+# falls back to the native triple without an environment component, which
+# clang-offload-bundler rejects. Pass the same target/resource-dir here.
+%ifarch riscv64
+sed -i 's@COMMAND ${DL_CLANG}$@COMMAND ${DL_CLANG} --target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform} -resource-dir=${PROJECT_BINARY_DIR}/clang-resource@' cmake/DeviceLinker.cmake
+%else
+sed -i 's@COMMAND ${DL_CLANG}$@COMMAND ${DL_CLANG} --target=%{_target_cpu}-openruyi-linux-gnu -resource-dir=${PROJECT_BINARY_DIR}/clang-resource@' cmake/DeviceLinker.cmake
+%endif
 
 %conf -p
 # The explicit GNU host target uses the same native ABI, but compiler-rt is
