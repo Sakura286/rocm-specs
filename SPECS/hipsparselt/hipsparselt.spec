@@ -40,6 +40,7 @@ Source5:        2001-hipblaslt-tensilelite-use-system-nanobind.patch
 # KernelCodeGenResult list retained every compressed assembly source and
 # exhausted 20.9 GiB riscv64 workers at the end of sparse codegen.
 Source6:        2002-tensilelite-return-minimal-kernel-results.patch
+Source7:        2003-tensilelite-log-codegen-memory.patch
 BuildSystem:    cmake
 
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
@@ -65,6 +66,8 @@ BuildOption(conf):  -DCMAKE_CXX_COMPILER_ARG1="--gcc-triple=%{_target_platform}"
 %endif
 %ifarch riscv64
 BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform}"
+# Reduce simultaneous codegen allocations on the default OBS workers.
+BuildOption(conf):  -DTENSILELITE_BUILD_PARALLEL_LEVEL=2
 %else
 BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu"
 %endif
@@ -166,6 +169,7 @@ patch --fuzz=0 -p1 < %{SOURCE3}
 patch --fuzz=0 -p1 < %{SOURCE4}
 patch --fuzz=0 -p1 < %{SOURCE5}
 patch --fuzz=0 -p1 < %{SOURCE6}
+patch --fuzz=0 -p1 < %{SOURCE7}
 find tensilelite -type f -name "*.py" -exec sed -i 's/amdclang++/clang++/g; s/amdclang/clang/g' {} +
 cd ..
 
