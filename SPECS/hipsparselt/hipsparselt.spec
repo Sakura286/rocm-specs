@@ -15,9 +15,6 @@
 
 %bcond test 0
 
-# Keep this in the recipe: server-generated _constraints has a service prefix.
-#!BuildConstraint: hardware:jobs 32
-
 Name:           hipsparselt
 Version:        %{rocm_version}
 Release:        %autorelease
@@ -102,6 +99,9 @@ BuildRequires:  pkgconfig(zlib)
 BuildRequires:  python3dist(numpy)
 BuildRequires:  python3dist(packaging)
 BuildRequires:  python3dist(joblib)
+# Let joblib/loky reap Tensile workers when one dies; without psutil it falls
+# back to pgrep, which the minimal build root does not provide.
+BuildRequires:  python3dist(psutil)
 BuildRequires:  python3dist(msgpack)
 # nanobind is used to build the rocisa native module (build-time only)
 BuildRequires:  python3dist(nanobind)
