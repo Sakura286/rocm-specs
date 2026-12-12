@@ -67,9 +67,8 @@ chmod a+x %{buildroot}%{_bindir}/*
 # Fix script shebang (Fedora doesn't allow using "env"):
 sed -i 's|\(/usr/bin/\)env perl|\1perl|' %{buildroot}%{_bindir}//hipify-perl
 
-# Fix
-# /usr/bin/hipify-clang: error while loading shared libraries: libclang-cpp.so.19.0git
-chrpath %{buildroot}%{_bindir}/hipify-clang -r %rocmllvm_libdir
+# The system LLVM libraries are on the default loader search path.
+chrpath -d %{buildroot}%{_bindir}/hipify-clang
 
 rm -rf %{buildroot}%{_includedir}
 
