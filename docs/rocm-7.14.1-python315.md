@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 05:07 CST RISC-V 的 hipCUB 联合编译通过，rocSPARSE 已构建
+
+- hipCUB 修订 7 的实际 RPM 为 7.14.1-7.1。构建历史与已保存的构建环境均为第 1 次，使用 hipcc 11.1、rocm-hip 7.1 和 Python 3.15.2。当前依赖预解析的第 2 次包含较新的工具链，不能用来描述已有 RPM。用新工具链在本机 RISC-V 沙盒联合编译 rocPRIM、hipCUB 和 rocThrust，CMake 默认选择 HIP 链接器，得到 RISC-V 可执行文件及 gfx1100 设备对象。未执行 GPU 内核。
+- hipFFT 修订 3 的第 2 次任务记录为 unchanged，保留 7.14.1-3.1 RPM。原构建环境使用 rocFFT 6.1 及 Python 3.14.9。与新 rocFFT 8.1 的兼容性须用实际库验证。rocSPARSE 修订 5 构建成功，rocSOLVER 和 hipSPARSE 均仍等待 rocBLAS。
+- riscv64 成功 26/39，6 项构建中，7 项等依赖，另有两个 Lt 暂停。x86_64 成功 39/41，Torch ROCm 正在编译。Torch CPU 于 04:49 打包末期重新排队，未留下可取的 RPM 或失败记录，未手动重试。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `rv-hipcub-joint/RESULT.md`、`check-050536/`、`check-050711/result.xml` 和 `check-044956/RESULT.md`。
+
 ## 2026-12-13 04:49 CST llama.cpp 修订 6 完成 x86_64 快速验证
 
 - CPU 和 ROCm 两个版本的主包及开发包共 4 个 RPM 通过验签，DISTURL 均指向修订 6 的源码摘要 `82956349123b3d73b93f136da44df3a8`。两个主包均独立保留 LICENSE、LICENSE-cpp-httplib 和 LICENSE-jsonhpp。文件清单和解包内容的 SHA256 均与源码相符，两份构建日志均无文件重复告警。
