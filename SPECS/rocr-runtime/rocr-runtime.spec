@@ -35,6 +35,12 @@ Patch0:         0001-Add-riscv64-support.patch
 Patch1:         0002-Replace-fence-instructions-for-riscv64.patch
 # The new SDMA reservation loops also need a portable CPU pause.
 Patch2:         2000-port-sdma-spin-loops-to-riscv.patch
+# Shader sub-builds only invoke the clang driver and llvm-objcopy, so
+# locate those tools directly instead of loading the Clang/LLVM CMake
+# packages (their static-archive checks force the *-static packages
+# via the *-devel dependencies). The already disabled kfdtest stays
+# disabled and would need the static archives restored if re-enabled.
+Patch3:         2001-use-clang-driver-without-clang-package.patch
 
 BuildOption(prep):  -n rocr-runtime
 
@@ -43,13 +49,11 @@ BuildOption(conf):  -DCMAKE_SHARED_LINKER_FLAGS=-ldrm_amdgpu
 BuildOption(conf):  -DINCLUDE_PATH_COMPATIBILITY=OFF
 BuildOption(conf):  -DCMAKE_PROGRAM_PATH=%{rocmllvm_bindir}
 
-BuildRequires:  clang23-devel
-BuildRequires:  clang23-static
+BuildRequires:  clang23
 BuildRequires:  cmake
+BuildRequires:  libstdc++-devel
 BuildRequires:  lld23
-BuildRequires:  lld23-devel
-BuildRequires:  llvm23-devel
-BuildRequires:  llvm23-static
+BuildRequires:  llvm23
 BuildRequires:  pkgconfig(numa)
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libelf)

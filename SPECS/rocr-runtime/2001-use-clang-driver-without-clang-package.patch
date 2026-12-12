@@ -1,0 +1,75 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] rocr-runtime: use clang driver without loading the
+ Clang/LLVM CMake packages
+
+Distribution shim for ROCm 7.14.1 with the system LLVM 23 packages:
+the blit_src, blit_shaders and trap_handler sub-builds only invoke the
+clang driver to assemble amdgcn shaders (COMMAND clang ... DEPENDS
+clang) and, in verbose mode, read the clang target location;
+blit_shaders and trap_handler likewise only invoke llvm-objcopy.
+Loading ClangConfig.cmake/LLVMExports.cmake verifies that every
+exported static archive exists, which forces the clang23-static/
+llvm23-static build dependencies for files this build never links.
+Instead locate the real tools with find_program() (the SPEC already
+points CMAKE_PROGRAM_PATH at the LLVM 23 bindir) and provide them as
+imported executable targets under the same names.
+
+--- a/runtime/hsa-runtime/image/blit_src/CMakeLists.txt
++++ b/runtime/hsa-runtime/image/blit_src/CMakeLists.txt
+@@ -42,8 +42,12 @@
+ 
+ cmake_minimum_required ( VERSION 3.7 )
+ 
+-# Import target 'clang'
+-find_package(Clang REQUIRED HINTS ${CMAKE_PREFIX_PATH}/llvm PATHS /opt/rocm/llvm )
++# Distribution: only invoke the clang driver to assemble shaders; do
++# not load the Clang/LLVM CMake packages, whose static-archive checks
++# would require the *-static build dependencies.
++find_program(CLANG_EXECUTABLE clang REQUIRED)
++add_executable(clang IMPORTED)
++set_target_properties(clang PROPERTIES IMPORTED_LOCATION "${CLANG_EXECUTABLE}")
+ 
+ # Determine the target devices if not specified
+ if (NOT DEFINED TARGET_DEVICES)
+--- a/runtime/hsa-runtime/core/runtime/blit_shaders/CMakeLists.txt
++++ b/runtime/hsa-runtime/core/runtime/blit_shaders/CMakeLists.txt
+@@ -44,9 +44,15 @@
+ # Minimum required version of CMake
+ cmake_minimum_required ( VERSION 3.7 )
+ 
+-# Find Clang package and LLVM package
+-find_package(Clang REQUIRED HINTS ${CMAKE_PREFIX_PATH}/llvm PATHS /opt/rocm/llvm )
+-find_package(LLVM REQUIRED HINTS ${CMAKE_PREFIX_PATH}/llvm PATHS /opt/rocm/llvm )
++# Distribution: only invoke the clang driver (and llvm-objcopy) to
++# assemble shaders; do not load the Clang/LLVM CMake packages, whose
++# static-archive checks would require the *-static build dependencies.
++find_program(CLANG_EXECUTABLE clang REQUIRED)
++add_executable(clang IMPORTED)
++set_target_properties(clang PROPERTIES IMPORTED_LOCATION "${CLANG_EXECUTABLE}")
++find_program(LLVM_OBJCOPY_EXECUTABLE llvm-objcopy REQUIRED)
++add_executable(llvm-objcopy IMPORTED)
++set_target_properties(llvm-objcopy PROPERTIES IMPORTED_LOCATION "${LLVM_OBJCOPY_EXECUTABLE}")
+ 
+ # Set the target devices
+ set (TARGET_DEVS "gfx900;gfx1010;gfx1030;gfx1100;gfx1200;gfx1250")
+--- a/runtime/hsa-runtime/core/runtime/trap_handler/CMakeLists.txt
++++ b/runtime/hsa-runtime/core/runtime/trap_handler/CMakeLists.txt
+@@ -42,9 +42,15 @@
+ 
+ cmake_minimum_required ( VERSION 3.7 )
+ 
+-# Import target 'clang' and 'llvm-objcopy'
+-find_package(Clang REQUIRED HINTS ${CMAKE_PREFIX_PATH}/llvm PATHS /opt/rocm/llvm )
+-find_package(LLVM REQUIRED HINTS ${CMAKE_PREFIX_PATH}/llvm PATHS /opt/rocm/llvm )
++# Distribution: only invoke the clang driver (and llvm-objcopy) to
++# assemble shaders; do not load the Clang/LLVM CMake packages, whose
++# static-archive checks would require the *-static build dependencies.
++find_program(CLANG_EXECUTABLE clang REQUIRED)
++add_executable(clang IMPORTED)
++set_target_properties(clang PROPERTIES IMPORTED_LOCATION "${CLANG_EXECUTABLE}")
++find_program(LLVM_OBJCOPY_EXECUTABLE llvm-objcopy REQUIRED)
++add_executable(llvm-objcopy IMPORTED)
++set_target_properties(llvm-objcopy PROPERTIES IMPORTED_LOCATION "${LLVM_OBJCOPY_EXECUTABLE}")
+ 
+ set (TARGET_DEVS "gfx900;gfx942;gfx950;gfx1010;gfx1030;gfx1100;gfx1200;gfx1250")
+ set (POSTFIX "9;942;950;1010;10;11;12;1250")
