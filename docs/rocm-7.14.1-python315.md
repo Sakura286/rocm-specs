@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 07:18 CST Torch ROCm 换机复核与安装风险
+
+- x86_64 已成功 40/41。Torch ROCm 在 06:07:53 换机后仍构建修订 5，展开源码、构建参数和日志头中的摘要均为 `7210e90f662bb08a15a9ac5bba363fb1`。Clang 23.1.5 的 HIP 编译器及 ABI 探测通过，检测到 hipFile 0.3.0、AMD SMI 26.5.0.99999 和 RCCL 2.30.4。USE_CUFILE、USE_NCCL、USE_SYSTEM_NCCL 均为 ON。07:16 快照已编译到 HIP 对象 1538/2592。
+- riscv64 已成功 30/39。Torch CPU 编译到 1608/1947，rocBLAS 到 482/485，7 项等依赖，两个 Lt 保持暂停。公开仓库两架构签名与索引摘要通过，元数据时间仍为 11 月 14 日。
+- RISC-V 沙盒清除了旧 rocBLAS 的影响。独立前缀中 60 个 RPM 和补取的 9 个系统包验签通过。68 个包与构建预解析版本和摘要一致，另含运行依赖 python-dill。13 个新增共享库成功加载。两个 MAGMA 库的未解析符号均属于 hipBLAS 和 hipSPARSE，rocSPARSE 还需要 rocBLAS。缺失的六个新运行包为 rocblas、rocsolver、hipblas、hipsparse、hipsolver 和 miopen。
+- x86_64 私有 RPM 事务模拟的 36 个场景符合各自预期，覆盖升级、缺包、错架构和跨风味互斥。保留新头文件包再降级到旧开发包会造成重复归属。独立审查还指出按通用规范的字面要求，头文件应归入同名 -devel。后续核实功能分包和双向版本锁，再决定是否采用 -inductor-devel。本地候选尚未推送。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `check-071644/`、`pub-index-071815/`、`torch-rocm-rv-base/`、`torch-rv-extras/`、`torch-header-transaction/`、`torch-binary-audit/` 和 `torch-install-review/`。
+
 ## 2026-12-13 06:47 CST RISC-V Triton 构建成功，Torch 安装问题本地复测
 
 - riscv64 已成功 30/39，Triton 修订 2 的构建历史、环境和源码均为 `201f18067044d910972805b311ce1bb3`，Git 提交 `64d4070`。构建测试 50 项通过、5 项预期失败、246 项排除。构建所用 Buddy 0.1.4-7.1 和 Python 3.15.2 的包摘要与沙盒预备件一致。Triton 实物的签名和 JIT 运行另行核实。Torch CPU 和 rocBLAS 仍在构建，另有 7 项等待依赖。x86_64 已成功 40/41，Torch ROCm 在构建。
