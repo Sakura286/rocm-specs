@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 03:08 CST hipFile 加入主线，RISC-V HIPRTC 离线编译通过
+
+- hipFile 提交 `8ad6dda`，OBS 修订 2，源码摘要 `2bea65137d1189d80e642a50d55c0ea4`。从 OBS 重新下载的 therock-7.14.1 归档 SHA-256 为 `3a6ae6ef43378d2d6dab797d777e51f06bbfcf60c0d84577d1dfdcea116ece66`，与发行清单和 SPEC 一致。OBS 包仅保存指向 main 的 _service。两个架构均用 LLVM 23.1.5，无包级约束。
+- 03:08:16 的快照中，x86_64 成功 36/41，另有 4 项构建中、1 项失败。hipFile 已产出运行包和开发包 7.14.1-2.1。Torch ROCm 的旧修订 4 仍显示失败。新配方预解析增加 hipfile 和 hipfile-devel，x86_64 解析成功。riscv64 成功 20/39，另有 10 项构建中、9 项等待依赖，两项 Lt 暂停。hipFile 尚在构建，Torch 的改动暂未推送。
+- RISC-V 沙盒中，ROCR 和 HIP 的运行包与开发包共 4 个通过验签。HSA 在无设备时返回 4104，HIP 版本 API 返回 71460850，设备查询返回 hipErrorNoDevice。HIPRTC 通过 CMake 导入，离线编译 vecadd 生成 4536 字节的 gfx1100 ELF。错误源码按预期被拒绝。没有执行 GPU 内核。
+- RISC-V 的 rocPRIM 与 rocThrust 修订 3 通过签名、CMake 接口检查和 hipcc 离线编译。核实共享 ccache 中两个结果对应另一槽的 CMake C/C++ ABI 探针，三个 HIP 输出的摘要均与编译日志一致。hipCUB 当时仍在构建，未使用其历史 RPM。
+- 证据位于工作区 `tmp/rocm714-py315/` 下的 `frameworks/staging/hipfile/20261213-030720/`、`hipfile-release/`、`check-030816/`、`rv-runtime/RESULT.md`、`rv-hiprtc/RESULT.md`、`rv-headers/RESULT.md` 和 `headers-followup-030253/cache-audit/RESULT.md`。
+
 ## 2026-12-13 03:02 CST Torch 的 HIP 探测通过，缺少 hipFile
 
 - 02:58:53 的 OBS 快照中，x86_64 成功 35 项、构建中 4 项、失败 1 项。riscv64 成功 20 项、构建中 9 项、等待依赖 9 项，两个 Lt 包继续暂停。此时尚未引入 hipFile。
