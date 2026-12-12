@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 # SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 # SPDX-FileContributor: CHEN Xuan <chenxuan@iscas.ac.cn>
+# SPDX-FileContributor: Li Guan <guanli.oerv@isrc.iscas.ac.cn>
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
@@ -17,14 +18,16 @@
 %bcond vulkan 0
 %endif
 
-%global build_number 10448
+%global build_number 12977
 # Private libraries should not expose public ABI
 # The libllama* is CLI tools
 # The libggml-* entries are dlopen()ed backend plugins under %%{_libdir}/ggml
 %global __provides_exclude ^(libllama-.*-impl|libggml-cpu.*|libggml-hip|libggml-vulkan)\\.so
 %global __requires_exclude ^libllama-.*-impl\\.so
 # Exclude network/model-related, maintainer-only, and GGML_BACKEND_DL-incompatible tests
-%global ctest_exclude_common (test-tokenizers-ggml-vocabs|test-download-model|test-thread-safety|test-state-restore-fragmented|test-recurrent-state-rollback|test-save-load-state|test-quant-type-selection|test-gguf-model-data|test-arg-parser|test-jinja-py|test-backend-ops|test-llama-archs|test-generate-models|test-recurrent-state-rollback-nemotron-h)
+# The dsv4 and kimi-k3 rollback tests require model files omitted from the release tarball and OBS offline builds
+# test-llama-context{,-model} need .gguf models and test-conversion-fp8/test-kv-cache-scales need python3, both absent offline
+%global ctest_exclude_common (test-tokenizers-ggml-vocabs|test-download-model|test-thread-safety|test-state-restore-fragmented|test-recurrent-state-rollback|test-save-load-state|test-quant-type-selection|test-gguf-model-data|test-arg-parser|test-jinja-py|test-backend-ops|test-llama-archs|test-generate-models|test-recurrent-state-rollback-nemotron-h|test-recurrent-state-rollback-dsv4|test-recurrent-state-rollback-kimi-k3|test-llama-context|test-llama-context-model|test-conversion-fp8|test-kv-cache-scales)
 %if %{with rocm} || %{with vulkan}
 # GPU flavors exclude test-opt because package is built with no GPU device
 %global ctest_exclude ^(%{ctest_exclude_common}|test-opt)$
@@ -32,7 +35,9 @@
 %global ctest_exclude ^%{ctest_exclude_common}$
 %endif
 
-%global llvm_maj_ver 22
+%global rocm_version 7.14.1
+
+%global llvm_maj_ver 23
 
 %if %{with rocm}
 Name:           llama-cpp-rocm
@@ -41,26 +46,33 @@ Name:           llama-cpp-vulkan
 %else
 Name:           llama-cpp
 %endif
-Version:        b%{build_number}
+Version:        1.1.1
 Release:        %autorelease
 Summary:        LLM inference in C/C++
 License:        MIT AND Apache-2.0 AND Unlicense
 URL:            https://github.com/ggml-org/llama.cpp
 VCS:            git:https://github.com/ggml-org/llama.cpp.git
-#!RemoteAsset:  sha256:85791799efe44625718640e3dcedb6112a132018e38e61e43190b1ff37ade355
-Source0:        %{url}/archive/refs/tags/%{version}.tar.gz
+#!RemoteAsset:  sha256:fc070bab744397dba8bff7caf1b14346ff6305418da6a456ac5b74e293e4ed7b
+Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildSystem:    cmake
 
 %if %{with rocm}
 # llama.cpp/ggml produces unstable output in riscv64 ROCm with default batch size
 Patch2000:      2000-limit-rocm-batch-size.patch
+# HIP host pass rejects __device__ warp-size function in tile::ne initializer
+Patch2001:      2001-make-warp-size-host-device.patch
+# riscv64 HIP defaults plain char to unsigned; Q8 MMQ quants must be int8_t
+Patch2002:      2002-use-int8-for-q8-quants.patch
 %endif
+
+# RISC-V RVV iq4_nl/mxfp4 vec_dot dropped an odd trailing block
+Patch2003:      2003-rvv-iq4nl-mxfp4-odd-tail.patch
 
 BuildOption(prep):  -n llama.cpp-%{version}
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DLLAMA_BUILD_NUMBER=%{build_number}
 # Source0 is an archive without .git; preserve the verified release tag commit
-BuildOption(conf):  -DLLAMA_BUILD_COMMIT=ad1de39e0708e3ced9c71bb3c82d93a2c046a73f
+BuildOption(conf):  -DLLAMA_BUILD_COMMIT=1579b02545274244eb159d204218d8dfab37baf0
 BuildOption(conf):  -DLLAMA_BUILD_EXAMPLES=OFF
 BuildOption(conf):  -DLLAMA_TESTS_INSTALL=OFF
 # Building the Web UI downloads frontend assets
@@ -75,6 +87,10 @@ BuildOption(conf):  -DGGML_CPU_ALL_VARIANTS=ON
 %if %{with rocm}
 BuildOption(conf):  -DGGML_HIP=ON
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
+# LLVM 23's HIP bundler requires the host triple's environment field.
+# Only the HIP compiler is pointed at the GNU triple: the host C++ compiler
+# stays the system compiler and is not offload-bundled.
+BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %endif
 %if %{with vulkan}
@@ -89,16 +105,21 @@ BuildRequires:  pkgconfig(openssl)
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
-BuildRequires:  libomp%{llvm_maj_ver}-devel
+BuildRequires:  libomp-devel(major) = %{llvm_maj_ver}
 BuildRequires:  cmake(amd_comgr)
+BuildRequires:  rocm-hip-devel >= %{rocm_version}
 BuildRequires:  cmake(hip)
+BuildRequires:  hipblas-devel >= %{rocm_version}
 BuildRequires:  cmake(hipblas)
 BuildRequires:  cmake(hsa-runtime64)
+BuildRequires:  rocblas-devel >= %{rocm_version}
 BuildRequires:  cmake(rocblas)
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  hipcc
 BuildRequires:  lld(major) = %{llvm_maj_ver}
+BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
+BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
 %else
 BuildRequires:  libomp-devel
