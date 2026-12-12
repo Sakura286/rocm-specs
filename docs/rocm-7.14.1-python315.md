@@ -1,5 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 02:22 CST llama.cpp 通过 HIP 探测，hipBLASLt 构建成功
+
+- 主线提交 `1e933fb` 只在 llama.cpp 的 ROCm 风味使用 CMAKE_HIP_FLAGS_INIT 传入完整 GNU 主机三元组。OBS 修订 4 的源码摘要为 `2499dfaed89d52fffc03cf1f945288bd`。已核对 Git 提交、五个配方文件、源码归档及双架构两种风味的构建依赖。x86_64 的四个 GPU 目标已通过 HIP 编译器探测和 CMake 配置，随后进入编译。两种风味都尚未完成 RPM 推理验证。
+- Torch 2.15.0 的 LoadHIP.cmake 也调用 enable_language(HIP)。使用相同版本 Clang 和 CMake 运行最小探针，现有 HIPFLAGS 复现了目标格式错误。保留设备库路径并补上 GNU 主机三元组后，离线编译生成四个目标的代码。尚未在完整 Torch 的 OBS 构建中验证。
+- x86_64 的 hipBLASLt 修订 14 已构建成功，实际构建环境采用 Python 3.15.2 与 Joblib 1.6.0，MIOpen 和 hipSPARSELt 正在构建。riscv64 两个 Lt 包保持暂停。02:22:38 的启用目标中，x86_64 成功 33/40，riscv64 成功 13/38，未出现 failed 或 unresolvable。
+- x86_64 的 rocm-llvm 修订 12 配合 rocr-runtime 修订 6 通过 COMGR 3.3 版本查询和 hipcc 离线编译，内核与并行算法头文件均生成 gfx1100 ELF。该组 14 个 RPM 通过验签。HIPIFY 与 ROCR 另组的 3 个 RPM 通过验签，部分文件与前组重复。HIPIFY 默认资源目录转换通过，但 hipify-clang 的 RUNPATH 保留了字面量 `%rocmllvm_libdir`，需修正。无设备时 hsa_init 返回 4104。未执行 GPU 计算。
+- Triton 的隔离环境验证了 Python 3.15.2、NumPy、C 扩展编译和 Buddy 工具。此处未加载 Torch 或 Triton，仍需新 RPM 的功能验证。
+- 工作区证据在 `tmp/rocm714-py315/` 下的 `llama-hip-fix/obs-022203/`、`frameworks/states/20261213-022054/`、`torch-hip-probe/RESULT.md`、`lt-accept/022214/`、`check-022238/`、`llvm-rpm-test/RESULT.md`、`hipify-rocr-x86/RESULT.md` 和 `triton-env/RESULT.md`。
+
 ## 2026-12-13 02:16 CST 三个修复包的 x86_64 构建成功
 
 - 已核实 rocm-llvm 7.14.1-12.1、rocr-runtime 7.14.1-6.1、hipify 7.14.1-3.1 的历史记录和实际构建环境。三者的源码摘要与新修订一致，都未安装 clang23-static。rocr-runtime 还去掉了 llvm23-static。新 RPM 的签名与功能检查仍在进行。riscv64 的 rocm-llvm 正在构建，另外两个包等待它的产物。
