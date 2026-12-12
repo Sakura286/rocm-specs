@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 06:14 CST 主线 Torch CPU 与 Triton 联测
+
+- x86_64 的 python-torch 2.15.0-5.1.nor 已构建。主包、开发包和测试包的签名、载荷摘要和修订 5 的源码标识均已核实。Python 3.15.2 下的 CPU 冒烟检查通过 20/20。开发包的直接依赖缺少 cmake(protobuf)，下游 C++ 导入另行验证。
+- 同一进程将 Torch 张量直接传入 Triton 3.9.0 的 CPU JIT，使用 Buddy 0.1.4-7.3.or。长度 259、65、64 和 1 的向量加法与 Torch 结果一致，四组越界保护值均保持原样。新缓存中生成了两个 x86-64 启动器。
+- x86_64 已成功 40/41。Torch ROCm 修订 5 在 06:07 换机重新开始，原因尚未查明。新日志显示 HIP 编译器与 ABI 探测通过，系统 RCCL 和 GDS 仍开启。riscv64 已成功 27/39，5 项构建中，7 项等依赖，两个 Lt 继续暂停。两架构公开仓库的签名索引仍为 11 月 14 日版本。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `torch-cpu5-accept/RESULT.md`、`torch-cpu-watch5/smoke-cpu.log`、`cmake-decision/rocm/RESULT.md` 和 `pub-index-061351/checks.txt`。
+
 ## 2026-12-13 05:50 CST RISC-V 的 hipFFT 与新版 rocFFT 兼容性
 
 - hipFFT 修订 3 第二次作业于 04:54:50 以 unchanged 结束，OBS 继续提供 7.14.1-3.1。主包、开发包和测试包均已验签，大小和 SHA256 与公开仓库的签名索引相符。无需等待 3.2。
