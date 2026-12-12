@@ -93,7 +93,10 @@ Requires:       cmake(hip)
 
 %conf -p
 export PATH=%{rocmllvm_bindir}:$PATH
-export ROCM_PATH=%{_prefix}
+# CMake probes HIP before hipFile reads its ROCM_PATH cache entry.
+# Clang's device bitcode is in the versioned resource directory.
+export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
+export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 
 %check
 %if %{with test}
