@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 06:25 CST RISC-V 通信与带宽工具构建完成，Torch 安装检查发现两项缺口
+
+- riscv64 已成功 29/39。RCCL 7.14.1-16.1 与 rocm-bandwidth-test 7.2.4-10.2 的作业记录、构建历史和构建环境与预期源码一致，均使用 Python 3.15.2。RCCL 较早开编，使用 hipcc 11.1、rocm-hip 7.1 和 rocr-runtime 5.1。带宽工具使用 12.1、7.2 和 6.1。两包的运行验收另计。Torch ROCm 预解析已选中 RCCL 16.1。
+- riscv64 仍在编译 Torch CPU、Triton 和 rocBLAS。另有 7 项直接或间接等待 rocBLAS，两个 Lt 继续暂停。x86_64 成功 40/41，仅 Torch ROCm 在编译。
+- x86_64 主线 Torch CPU 修订 5 的开发包缺少 cmake(protobuf)。按现有声明组装环境，Caffe2Config 第 48 行找不到 Protobuf。加入 protobuf-devel 及其 Abseil、zlib 传递依赖后，C++ 消费者得到 [5, 7, 9]。ROCm 安装侧查找 CMake 目标的试验使用历史包，主线包到货后须复核导出目标和严格链接。
+- 同一修订的 37 个原生测试程序共通过 1087 项。另对 126 个程序检查动态链接，仅 test_shim 无法从 bin 找到同包组的 libtorch 等三个库。隔离重编该目标，在安装时加入相对路径 $ORIGIN/../lib 后，不设 LD_LIBRARY_PATH 也通过 9/9 项。此结果限本地候选修复。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `check-062520/`、`check-062048/torch-rocm.xml`、`torch-devel-cpu5/RESULT.md`、`torch-cmake-hip-real/RESULT.md`、`torch-cpu5-test/RESULT.md` 与 `torch-shim-fix/RESULT.md`。
+
 ## 2026-12-13 06:14 CST 主线 Torch CPU 与 Triton 联测
 
 - x86_64 的 python-torch 2.15.0-5.1.nor 已构建。主包、开发包和测试包的签名、载荷摘要和修订 5 的源码标识均已核实。Python 3.15.2 下的 CPU 冒烟检查通过 20/20。开发包的直接依赖缺少 cmake(protobuf)，下游 C++ 导入另行验证。
