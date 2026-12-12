@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 03:32 CST Torch ROCm 通过 hipFile 配置检查
+
+- x86_64 的 Torch ROCm 修订 5 在 OBS 中识别了 Clang 23.1.5、ROCm 7.14.1、hipFile 0.3.0 和 RCCL 2.30.4。CMake 汇总中 USE_ROCM、USE_CUFILE、USE_NCCL 和 USE_SYSTEM_NCCL 均为 ON。配置和生成已完成，日志记录到第 677/2592 个构建步骤。仍需新 RPM 验证 GDS 和 RCCL 的实际链接与 Python 接口。
+- 两个架构的 hipFile 运行包与开发包共 4 个，隔离复验签名和摘要全部通过。四个包的 SIGMD5 均与各架构 Torch ROCm 的构建依赖头摘要一致。两个 CPU 目标均未引入 hipFile。双架构 CMake 消费者都能调用 hipFileGetVersion 并得到 0.3.0。未做 GPU 文件读写。
+- x86_64 成功 37/41，另有 4 项构建中。riscv64 成功 22/39，9 项构建中，8 项等待依赖。rocRAND 已成功，rocFFT 开始构建。hipBLASLt 与 hipSPARSELt 仅在 riscv64 暂停。两架构的 Torch、Triton、llama.cpp 共 10 个构建目标均未解析出包级调度约束。
+- 工作区证据见 `tmp/rocm714-py315/` 下的 `frameworks/states/20261213-033243/hipfile-torch-verified.txt`、同目录 `logs/`、`frameworks/probes/20261213-033248/`、`hipfile-x86/RESULT.md` 和 `hipfile-rv/RESULT.md`。
+
 ## 2026-12-13 03:17 CST hipFile 双架构构建成功，Torch 修订 5 已生效
 
 - hipFile 在两个架构均已产出 7.14.1-2.1 的运行包和开发包。RISC-V 两个 RPM 验签通过，开发包提供 cmake(hipfile) 0.3.0。沙盒 CMake 消费者使用 hip::hipfile 编译链接成功，hipFileGetVersion 返回 0.3.0，ais-check --help 成功。未测试 GPU 文件读写。
