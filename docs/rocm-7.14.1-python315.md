@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 06:36 CST RISC-V 默认插件路径与 Torch 开发包依赖
+
+- 在只读 RISC-V 用户态环境中按系统路径放置已验签的 RPM 文件，清空动态库和插件路径提示。llama.cpp CPU 修订 6 两次从 `/usr/lib64/ggml/libggml-cpu.so` 加载后端，离线推理均生成相同的 125 字节，SHA256 与此前一致。带宽工具的两个程序名均从系统插件目录打开 builtin 和 transferbench，内置帮助与 x86_64 相同。RCCL 在本轮 HIP 与 ROCR 运行库上返回版本 23004，AltRsmi 通过 44/44。以上未测硬件带宽或 GPU 计算。
+- x86_64 的 Torch CPU 修订 5 开发包在使用 c10d 的 logging、error 和 TraceUtils 头文件时需要 fmt 开发文件。共同开发依赖已在本地候选中加入 cmake(fmt)。双架构预解析显示 CPU 下游只新增 fmt 与 fmt-devel，ROCm 下游及四个 Torch 构建环境的依赖摘要均未变化。logging 和 error 仍需验证安装后的链接接口。
+- RISC-V 的 Torch 与 Triton 联测环境已验证 Python 3.15.2、NumPy、C++ 扩展及 Buddy 生成的 RISC-V 对象。两个框架的实际联测仍待出包。06:33 的 OBS 快照中 x86_64 成功 40/41，riscv64 成功 29/39。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `llama-rv-default/`、`rv-bw-plugins/`、`rv-comm-rpms/`、`torch-fmt-cpu5/`、`torch-check-install/`、`torch-triton-rv-joint/` 和 `check-063302/`。
+
 ## 2026-12-13 06:25 CST RISC-V 通信与带宽工具构建完成，Torch 安装检查发现两项缺口
 
 - riscv64 已成功 29/39。RCCL 7.14.1-16.1 与 rocm-bandwidth-test 7.2.4-10.2 的作业记录、构建历史和构建环境与预期源码一致，均使用 Python 3.15.2。RCCL 较早开编，使用 hipcc 11.1、rocm-hip 7.1 和 rocr-runtime 5.1。带宽工具使用 12.1、7.2 和 6.1。两包的运行验收另计。Torch ROCm 预解析已选中 RCCL 16.1。
