@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 01:50 CST 增加 llama-cpp，跟进 riscv64 依赖解包错误
+
+- 主线接入 `llama-cpp` 与 `llama-cpp:rocm`，沿用 ROCm 10 项目验证过的 1.1.1（b12977）源码，适配主线 LLVM 23 和 ROCm 7.14.1。OBS 包中只有 `_service` 和 `_multibuild`，没有添加调度约束。新配方核对完成前暂缓构建。两个架构的 CPU 和 ROCm 依赖预解析通过，后续用实际 RPM 做 CLI、动态库和离线小模型推理测试。硬件加速另行验证。
+- 新增三个源码包全部启用后，主线合计 38 个源码包。按 CPU 和 ROCm 分别计数，x86_64 共 40 个构建目标，riscv64 扣除暂停的两个 Lt 后为 38 个。预解析结果和旧制品不计入新构建。
+- riscv64 AMD SMI 已成功，实际构建环境为 Python 3.15.2，srcmd5 与当前源码一致。Torch 的 CPU 和 ROCm 以及 Triton 现已在双架构通过依赖预解析。
+- riscv64 rocm-llvm 在第二台 worker 仍无法解包 clang23-static 的 libclangCodeGen.a。rocr-runtime 首次在 libclangDaemon.a 写入失败，已换到 pico-itx-box06:0 重试。两包均在安装依赖期间失败。正在验证 ROCm 10 的 Clang 动态库和驱动程序方案能否用于本分支，尚未确定 worker 文件系统的具体故障原因。
+- 工作区证据在 `tmp/rocm714-py315/` 的 `frameworks/preview/`、`frameworks/staging/llama-cpp/`、`llvm-retry/second-failure.log` 和 `rocr-review/`。
+
 ## 2026-12-13 01:45 CST 扩展构建范围
 
 主线新增两个源码包，计划在 x86_64 和 riscv64 各增加三个构建目标。Torch 和 Triton 均不添加包级调度约束。本轮不接入 vLLM。原有 35 个包继续跟进，只有 riscv64 的 hipblaslt 和 hipsparselt 保持暂停。
