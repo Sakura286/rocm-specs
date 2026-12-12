@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 01:36 CST x86_64 Python RPM 快速验证
+
+- Joblib 1.6.0-2.1、Tensile 7.14.1-3.2 和 AMD SMI 7.14.1-4.2 三个 RPM 的 Python ABI 均为 3.15。在独立目录用 Python 3.15.2 运行，Joblib 通过多进程、资源清理和缓存检查，Tensile 通过双进程 ParallelMap 和 CLI 帮助检查。已复核 13 份文件的 SHA-256，未验证 OBS 签名。
+- AMD SMI 初测受到另一实验目录的库影响。隔离后复测并核对进程映射，确认 Python 加载了本轮 RPM 的 `amdsmi/libamd_smi.so`，库版本 26.5.0。Radeon 780M 的枚举、型号和显存查询通过。该机没有暴露 `gpu_metrics` 节点，完整指标查询返回 `AMDSMI_STATUS_UNEXPECTED_DATA`，CLI 使用率为 `N/A`。未测试 GPU 计算负载。该 RPM 缺少 Python dist-info，无法通过 importlib.metadata 查询版本。
+- OBS 快照中 x86_64 成功 25/35，riscv64 成功 10/33，两个架构均无 failed 或 unresolvable。riscv64 的 AMD SMI 与重试中的 rocm-llvm 仍在构建，最终验收待完成。
+- 工作区证据位于 `tmp/rocm714-py315/`，见 `x86-tests/REPORT.md`、`x86-amdsmi-mapping.log` 和 `python-acceptance-013644/result.xml`。
+
 ## 2026-12-13 01:34 CST Python 依赖恢复，riscv64 rocm-llvm 重试
 
 - riscv64 的 Joblib 与 Tensile 均构建成功，实际构建环境的 srcmd5 与本轮源码一致，Python 为 3.15.2。Tensile 使用 Joblib 1.6.0 和 msgpack 1.2.1。rocBLAS 的 Python 3.14 依赖错误已消失，仍等待 HIP 等上游包。
