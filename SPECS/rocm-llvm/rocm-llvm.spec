@@ -52,7 +52,6 @@ Source1:        rocm-llvm.prep.in
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
-BuildRequires:  clang-static(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  fdupes
 BuildRequires:  libcxx%{llvm_maj_ver}-devel
@@ -81,6 +80,10 @@ BuildRequires:  rocm-cmake >= %{rocm_release}
 2001-hipcc-use-distribution-runtime-directory.patch
 # LLVM 23 bundling requires the GNU environment field in the host target.
 2002-hipcc-default-to-complete-host-target.patch
+# Avoid loading the full Clang CMake package (static archives via
+# clang-static): COMGR and device-libs only need the clang-cpp dylib
+# and the clang driver. This drops clang-static from the buildroot.
+2003-comgr-device-libs-use-clang-dylib-without-clang-package.patch
 
 %description
 %{summary}

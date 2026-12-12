@@ -1,0 +1,95 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] comgr, device-libs: use the Clang dylib without loading
+ the Clang CMake package
+
+Distribution shim, no upstream equivalent: a standalone COMGR/device-libs
+build only needs CLANG_INCLUDE_DIRS, CLANG_CMAKE_DIR (COMGR's
+opencl_header.cmake), CLANG_LINK_CLANG_DYLIB, the clang-cpp shared library
+target, and the clang executable target, all of which ClangConfig.cmake
+defines alongside every exported Clang target. Loading that package pulls
+in all exported Clang targets and, via the import check in
+ClangTargets.cmake, requires every static Clang archive to be present,
+none of which these builds use (they link the clang-cpp dylib, as
+CLANG_LINK_CLANG_DYLIB=ON selects, and invoke the clang driver only).
+On riscv64 the clang-static package additionally fails to install
+(libclangCodeGen.a cpio write failed), so provide exactly the used
+variables/targets from the LLVM package instead, and find LLVM directly
+in COMGR where it was previously only found transitively via Clang.
+The LLVM package is still loaded with find_package(LLVM), so the
+llvm-static build dependency (required by LLVMExports.cmake's import
+check for the component archives, while COMGR links the LLVM dylib)
+is unchanged. In-tree (super-project) builds are unchanged.
+
+diff --git a/amd/comgr/CMakeLists.txt b/amd/comgr/CMakeLists.txt
+index c05a4af..08ad1c6 100644
+--- a/amd/comgr/CMakeLists.txt
++++ b/amd/comgr/CMakeLists.txt
+@@ -138,7 +138,31 @@ endif()
+ 
+ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+   find_package(AMDDeviceLibs REQUIRED CONFIG)
+-  find_package(Clang REQUIRED CONFIG)
++  find_package(LLVM REQUIRED CONFIG)
++  # Distribution: do not call find_package(Clang) here. Loading
++  # ClangConfig.cmake pulls in every exported Clang target and, with the
++  # static Clang archives, forces large optional build dependencies that
++  # a standalone COMGR build against the installed Clang dylib does not
++  # use. COMGR only needs the Clang include directory, the clang-cpp
++  # shared library target, and the clang executable target (used by
++  # LibcxxHeaders.cmake, DeviceLibs.cmake, and the tests); provide
++  # exactly those here, mirroring the variables/targets
++  # ClangConfig.cmake defines. CLANG_INCLUDE_DIRS is the install
++  # prefix's include directory, which is also LLVM_INCLUDE_DIRS for a
++  # distribution LLVM/Clang installation.
++  set(CLANG_INCLUDE_DIRS "${LLVM_INCLUDE_DIRS}")
++  set(CLANG_CMAKE_DIR "${LLVM_CMAKE_DIR}/../clang")
++  set(CLANG_LINK_CLANG_DYLIB ON)
++  if(NOT TARGET clang-cpp)
++    add_library(clang-cpp SHARED IMPORTED)
++    set_target_properties(clang-cpp PROPERTIES
++      IMPORTED_LOCATION "${LLVM_LIBRARY_DIRS}/libclang-cpp.so")
++  endif()
++  if(NOT TARGET clang)
++    add_executable(clang IMPORTED)
++    set_target_properties(clang PROPERTIES
++      IMPORTED_LOCATION "${LLVM_TOOLS_BINARY_DIR}/clang")
++  endif()
+   find_package(LLD REQUIRED CONFIG)
+ 
+   target_include_directories(amd_comgr
+diff --git a/amd/comgr/cmake/opencl_header.cmake b/amd/comgr/cmake/opencl_header.cmake
+index c64735c..d3fe82b 100644
+--- a/amd/comgr/cmake/opencl_header.cmake
++++ b/amd/comgr/cmake/opencl_header.cmake
+@@ -1,5 +1,7 @@
+ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+-  find_package(Clang REQUIRED CONFIG)
++  # The standalone caller (amd/comgr/CMakeLists.txt) provides
++  # CLANG_CMAKE_DIR without loading the full Clang package; see the
++  # distribution shim there.
+ 
+   # FIXME: CLANG_CMAKE_DIR seems like the most stable way to find this, but
+   # really there is no way to reliably discover this header.
+diff --git a/amd/device-libs/CMakeLists.txt b/amd/device-libs/CMakeLists.txt
+index 56aafe9..aad58df 100644
+--- a/amd/device-libs/CMakeLists.txt
++++ b/amd/device-libs/CMakeLists.txt
+@@ -38,7 +38,17 @@ endif() # if (ROCM_CCACHE_BUILD)
+ 
+ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+   find_package(LLVM REQUIRED)
+-  find_package(Clang HINTS ${LLVM_DIR}/../clang)
++  # Distribution: do not call find_package(Clang) here. Loading
++  # ClangConfig.cmake pulls in every exported Clang target and, with the
++  # static Clang archives, forces large optional build dependencies.
++  # Device-libs only invokes the clang executable ($<TARGET_FILE:clang>
++  # in OCL.cmake and test/compile); provide that single imported
++  # target, mirroring the target ClangConfig.cmake defines.
++  if(NOT TARGET clang)
++    add_executable(clang IMPORTED)
++    set_target_properties(clang PROPERTIES
++      IMPORTED_LOCATION "${LLVM_TOOLS_BINARY_DIR}/clang")
++  endif()
+ 
+   list(APPEND CMAKE_MODULE_PATH ${LLVM_DIR})
+ 
