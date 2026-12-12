@@ -1,5 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 02:32 CST riscv64 的 ROCR 构建通过
+
+- rocr-runtime 修订 6 在 riscv64 产出 7.14.1-6.1 的运行库和开发包。构建历史与实际环境源码摘要均为 `03bb8c0fb7266c4b6bf686742e5f2d5f`，使用 clang23、llvm23 和 lld23 23.1.5，没有安装 clang23-static 或 llvm23-static。rocBLAS、rocRAND、rocPRIM、roctracer 等已开建。运行库功能仍待 RV64 沙盒验证。
+- x86_64 的 HIPIFY 修订 4 已用真实新 RPM 验签和复测。未设置 LD_LIBRARY_PATH 时，libclang-cpp 和 libLLVM 均从 /usr/lib64 解析。二进制无 RPATH 或 RUNPATH，默认与显式资源目录的转换结果相同。
+- x86_64 的 hipBLASLt 修订 14 已通过签名、头文件、CMake 链接和版本宏检查。用 LLVM 23 逐一检查四种架构的 381 个 Tensile 压缩包、4 个 Transform 包、4 个主内核 ELF 与 4 个 extop ELF，目标均与目录一致。另有 393 份元数据全部解压成功。无 GPU 时 hipblasLtCreate 终止进程并返回 1，未验证设备运行。
+- x86_64 的 rocSPARSE、hipSOLVER、hipSPARSE 及配套依赖共 24 个 RPM 通过验签。复核测试给三库的无设备返回码及主机对象生命周期增加了断言，三项均通过。AMD 后端将空句柄映射到 HIPSOLVER_STATUS_NOT_INITIALIZED，hipsolverDestroy(nullptr) 返回 1 符合实现。
+- Torch 的候选 HIPFLAGS 修改不影响两架构的 CPU 配方展开，待解决 HIP 编译器识别后再推送。x86_64 的 CPU 版修订 3 首轮日志已显示写出 RPM，随后同一源码重新进入构建，OBS 当时未记录成功历史和可取件的二进制，原因未确认。
+- 工作区证据位于 `tmp/rocm714-py315/` 下的 `toolchain-check/rocr-rv-023227/`、`hipify-x86-rev4/RESULT.md`、`x86-lt/logs/llvm23-targets.tsv`、`x86-sparse/strict/REVIEW.md`、`torch-hip-fix/REPORT.md`、`check-022747/`、`torch-cpu-rev3/022845/` 和 `check-023217/`。
+
 ## 2026-12-13 02:27 CST riscv64 的 rocm-llvm 构建成功
 
 - riscv64 的 rocm-llvm 修订 12 已产出 7.14.1-12.1 的五个二进制 RPM。构建历史与实际环境的源码摘要均为 `51d076e858d2f3cdeabe9a17b332f9a3`。此次使用 clang23 和 llvm23-static 23.1.5，无 clang23-static。ROCR 和 HIPIFY 已开建。实际 RPM 的 RV64 沙盒测试待完成。
