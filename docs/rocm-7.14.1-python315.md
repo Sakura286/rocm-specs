@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 01:53 CST llama-cpp 已启用，Python 三包通过 RV64 沙盒检查
+
+- `llama-cpp` 1.1.1（b12977）已推送到主线 `e92a69b53bc96176d21aba0100632d5fc6b22e7c`。OBS 修订 3，展开源码 `f121a80f7e3c4112134052f54d9f844f`。已核对 SPEC、四个补丁和源码归档，四个目标均已启用，只有 `_multibuild` 和 `_service`，未增加包级约束。x86_64 两种构建已调度，riscv64 CPU 构建中，ROCm 等待 HIP 和数学库。尚待新 RPM 运行验证。
+- RV64 沙盒中，本轮 Joblib 1.6.0、Tensile 7.14.1、AMD SMI 7.14.1 均使用 Python 3.15.2。Joblib 三种返回模式各通过 40 项并完成资源清理。Tensile 的架构识别、模块及命令行检查通过。额外在两种架构用 ParallelMap 各跑 20 项任务，均由两个独立子进程执行并按序返回。AMD SMI 的版本查询正确，无设备时初始化返回预期的 DRIVER_NOT_LOADED。沙盒未验证 GPU 或真机驱动。
+- 已使用隔离密钥库核对本轮已下载的 27 个项目 RPM，20 个来自 x86_64 仓库，7 个来自 riscv64 仓库。全部签名及摘要通过。此结果不覆盖仍在构建的新包。
+- 证据位于工作区 `tmp/rocm714-py315/`，见 `frameworks/states/20261213-015311/`、`llama-port/REPORT.md`、`riscv-tests/RESULT.md`、`parallel-check/` 与 `signatures/RESULT.md`。
+
 ## 2026-12-13 01:50 CST 增加 llama-cpp，跟进 riscv64 依赖解包错误
 
 - 主线接入 `llama-cpp` 与 `llama-cpp:rocm`，沿用 ROCm 10 项目验证过的 1.1.1（b12977）源码，适配主线 LLVM 23 和 ROCm 7.14.1。OBS 包中只有 `_service` 和 `_multibuild`，没有添加调度约束。新配方核对完成前暂缓构建。两个架构的 CPU 和 ROCm 依赖预解析通过，后续用实际 RPM 做 CLI、动态库和离线小模型推理测试。硬件加速另行验证。
