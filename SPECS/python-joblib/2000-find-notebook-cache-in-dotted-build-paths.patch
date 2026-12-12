@@ -1,0 +1,18 @@
+Subject: [PATCH] tests: locate the notebook cache in dotted build paths
+
+The simulated notebook uses a filename relative to the working directory.
+get_func_name splits the absolute path on dots, so an RPM build path
+containing a version creates multiple directories. Use the cached function's
+relative identifier to find the parent of f and retain the checks on the
+notebook name and cache contents.
+
+Local test adjustment for joblib 1.6.0. No runtime changes.
+
+--- a/joblib/test/test_memory.py
++++ b/joblib/test/test_memory.py
+@@ -189,3 +189,4 @@
+         assert len(os.listdir(tmpdir / "joblib")) == 1
+-        f_cache_relative_directory = os.listdir(tmpdir / "joblib")[0]
++        # Dots in the working directory split the module across subdirectories.
++        f_cache_relative_directory = os.path.dirname(cached_f.func_id)
+         assert "ipython-input" in f_cache_relative_directory
