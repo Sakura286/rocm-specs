@@ -1,0 +1,15 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] Include <stdio.h> in rocrand_mtgp32.h for printf
+
+rocrand_mtgp32.h calls printf() but only includes <stdlib.h> and
+<string.h>, so including <rocrand/rocrand.hpp> alone with a host C++
+compiler fails with "'printf' was not declared in this scope".
+
+--- a/library/include/rocrand/rocrand_mtgp32.h
++++ b/library/include/rocrand/rocrand_mtgp32.h
+@@ -60,4 +60,5 @@
+ #include <hip/hip_runtime.h>
+
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
