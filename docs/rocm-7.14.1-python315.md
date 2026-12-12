@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 03:17 CST hipFile 双架构构建成功，Torch 修订 5 已生效
+
+- hipFile 在两个架构均已产出 7.14.1-2.1 的运行包和开发包。RISC-V 两个 RPM 验签通过，开发包提供 cmake(hipfile) 0.3.0。沙盒 CMake 消费者使用 hip::hipfile 编译链接成功，hipFileGetVersion 返回 0.3.0，ais-check --help 成功。未测试 GPU 文件读写。
+- Torch 提交 `f87afd4` 对应 OBS 修订 5，展开源码摘要 `7210e90f662bb08a15a9ac5bba363fb1`。核对了 15 个配方文件及源码归档。ROCm 构建和开发包加入 cmake(hipfile)，冒烟测试检查 GDS 开关，保留系统 RCCL。CPU 版不引入 hipFile。四个目标调度的依赖包名和头摘要均与推送前预解析一致。
+- x86_64 构建成功 37/41，Torch CPU、Torch ROCm、Triton 和 llama.cpp ROCm 正在构建。llama.cpp CPU 修订 5 已构建成功，仍须单独验证该修订的 RPM。riscv64 构建成功 21/39，9 项构建中、9 项等待依赖，两个 Lt 包继续暂停。两架构均无失败项。修订变化使两架构的 Torch CPU 构建也重新启动。
+- x86_64 的 miopen-devel 下载仍在约 350 秒后中断。已核对 28 个常规文件摘要，另有 16 个文件和整体载荷待公开发布后验证。未将局部结果计作完整验签。
+- 工作区证据位于 `tmp/rocm714-py315/` 下的 `hipfile-rv/RESULT.md`、`hipfile-release/REVIEW.md`、`frameworks/staging/python-torch/20261213-031744/`、`frameworks/states/20261213-031747/` 和 `large-rpm/RESULT.md`。
+
 ## 2026-12-13 03:08 CST hipFile 加入主线，RISC-V HIPRTC 离线编译通过
 
 - hipFile 提交 `8ad6dda`，OBS 修订 2，源码摘要 `2bea65137d1189d80e642a50d55c0ea4`。从 OBS 重新下载的 therock-7.14.1 归档 SHA-256 为 `3a6ae6ef43378d2d6dab797d777e51f06bbfcf60c0d84577d1dfdcea116ece66`，与发行清单和 SPEC 一致。OBS 包仅保存指向 main 的 _service。两个架构均用 LLVM 23.1.5，无包级约束。
