@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 03:55 CST llama.cpp 修订 5 通过三项构建，发现许可证文件覆盖
+
+- x86_64 上 llama.cpp 1.1.1-5.1 的 CPU 和 ROCm 版分别通过所选的 55 项和 54 项 CTest。隔离环境中 CPU 版一次、ROCm 版两次均以 CPU 解码同一份小型未训练 GGUF。三次输出均为 125 字节，SHA256 为 `02b423bd5675a2e9a5542a5e516664a341c741b8627e20683b38529b2960e5b0`。HIP 插件包含 gfx1100、gfx1101、gfx1200、gfx1201 四种目标，动态加载后初始化报告无设备。未验证 GPU 推理。
+- 核对两份 x86_64 运行包，发现 %license 按文件名安装，cpp-httplib 的 LICENSE 覆盖了顶层 LICENSE。前者 SHA256 以 4b45cbe1 开头，后者以 94f29bbe 开头。riscv64 CPU 构建通过 55 项 CTest，也有同名警告。需要保留两份独立文件并重验。riscv64 ROCm 版仍等待 BLAS 依赖。
+- Triton 3.9.0 在 x86_64 改用与构建环境两项 hdrmd5 完全一致的 Buddy 0.1.4-7.3.or 后，三项 CPU JIT 数值、AMD 插桩及 NVPTX 检查再次通过。生成的 gfx1100 HSACO 为 4880 字节。RISC-V Torch CPU 沙盒预备环境已通过 29 个 RPM 的验签和独立副本的 Python 3.15.2 依赖检查，尚未测试 Torch 本体。
+- OBS 快照中 x86_64 已成功 39/41，余下两个 Torch 目标编译中。riscv64 成功 22/39，9 项构建中，8 项等依赖，两个 Lt 包继续暂停。公开发布及 riscv64 最终验收待完成。
+- 证据在工作区 `tmp/rocm714-py315/` 下的 `llama-rev5-x86/RESULT.md`、`check-035502/llama-rev5-review.json`、`check-035502/rv-llama-check.log`、`check-035502/result.xml`、`triton-x86-buddy-exact/RESULT.md`、`check-035216/buddy-recheck.json` 和 `torch-rv-env/RESULT.md`。
+
 ## 2026-12-13 03:45 CST Triton x86_64 快速验证通过，rocRAND 双架构重建
 
 - x86_64 的 python-triton 3.9.0-2.1.nor 已通过隔离验签。Python 3.15.2 实际装载本轮 RPM，CPU JIT 的掩码向量加法、矩阵乘法和正弦与 NumPy 参考值一致。离线编译生成 4864 字节的 gfx1100 HSACO，AMD 插桩和 NVPTX 检查通过。未执行 GPU 内核。首测使用 Buddy 0.1.4-3.1.nor，待用构建环境的 0.1.4-7.3.or 复核。
