@@ -98,6 +98,9 @@ export PATH=%{rocmllvm_bindir}:$PATH
 export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
 export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 
+%install -a
+rm -f %{buildroot}%{_datadir}/doc/%{name}/LICENSE.md
+
 %check
 %if %{with test}
 %ctest
