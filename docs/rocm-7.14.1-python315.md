@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 02:27 CST riscv64 的 rocm-llvm 构建成功
+
+- riscv64 的 rocm-llvm 修订 12 已产出 7.14.1-12.1 的五个二进制 RPM。构建历史与实际环境的源码摘要均为 `51d076e858d2f3cdeabe9a17b332f9a3`。此次使用 clang23 和 llvm23-static 23.1.5，无 clang23-static。ROCR 和 HIPIFY 已开建。实际 RPM 的 RV64 沙盒测试待完成。
+- HIPIFY 主线提交 `02485b6` 删除旧版遗留的运行库搜索路径。本机在隔离环境中对修订 3 的副本执行 chrpath -d 后，清空环境变量且不使用动态库缓存，仍能从 /usr/lib64 装载两个 LLVM 库，默认和显式资源目录的转换输出相同。OBS 修订 4 的源码摘要为 `0dc3b8dea4e61ffa4d65ea24effb922c`，已核实四个配方文件与双架构构建依赖，新构建的 RPM 尚待复测。
+- x86_64 的 llama-cpp:rocm 修订 4 已通过 ABI 探测，但 CMake 未能识别 HIP 编译器。编译 acc.cu 的命令已有完整主机三元组，却没有指定 HIP 语言，Clang 将 gfx1100 当成 CUDA 架构并报错。下一轮须验证真实 .cu 目标与共享库链接。Torch 的本地探针也出现编译器标识未知，仍需核实影响。
+- 工作区证据位于 `tmp/rocm714-py315/` 下的 `toolchain-check/rv-0226/`、`hipify-path-fix/REPORT.md`、`toolchain-check/hipify/20261213-022611/`、`llama-failure/rev4.log`、`torch-hip-probe/build-fixed-hipflags/CMakeFiles/CMakeConfigureLog.yaml` 与 `status-022715/result.xml`。
+
 ## 2026-12-13 02:22 CST llama.cpp 通过 HIP 探测，hipBLASLt 构建成功
 
 - 主线提交 `1e933fb` 只在 llama.cpp 的 ROCm 风味使用 CMAKE_HIP_FLAGS_INIT 传入完整 GNU 主机三元组。OBS 修订 4 的源码摘要为 `2499dfaed89d52fffc03cf1f945288bd`。已核对 Git 提交、五个配方文件、源码归档及双架构两种风味的构建依赖。x86_64 的四个 GPU 目标已通过 HIP 编译器探测和 CMake 配置，随后进入编译。两种风味都尚未完成 RPM 推理验证。
