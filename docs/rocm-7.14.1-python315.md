@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 05:43 CST RISC-V 的 hipFFT 与新版 rocFFT 兼容性
+
+- hipFFT 修订 3 第二次作业于 04:54:50 以 unchanged 结束，OBS 继续提供 7.14.1-3.1。主包、开发包和测试包均已验签，大小和 SHA256 与公开仓库的签名索引相符。无需等待 3.2。
+- hipFFT 3.1 构建时使用 rocFFT 6.1。沙盒改用本轮 rocFFT 8.1，直接链接与 CMake 两种方式均通过，版本查询分别返回 10038 和 1.0.38。无设备时 hipfftPlan1d 返回 5，rocfft_setup 返回 1。尚未验证 GPU 计算精度。两个测试程序的 FFTW 依赖另行补测。
+- x86_64 成功 39/41，两个 Torch 目标仍在编译。riscv64 成功 27/39，5 项在构建，7 项等待依赖，两个 Lt 暂停。公开仓库仍为 11 月 14 日索引，rocFFT 8.1 尚未发布。
+- 工作区证据见 `tmp/rocm714-py315/` 下的 `check-054209/hipfft-jobs.xml`、`check-054209/result.xml`、`pub-index-054307/checks.txt` 和 `rv-fft/RESULT.md`。
+
 ## 2026-12-13 05:17 CST RISC-V 的 llama.cpp CPU 修订 6、hipCUB 测试包与 rocSPARSE
 
 - llama.cpp CPU 的 1.1.1-6.1 主包和开发包验签通过。主包三份许可证与源码一致，OBS 选中的 55 项 CTest 全部通过。RV64 沙盒内 CMake 与 pkg-config 使用解包前缀均可编译、链接并加载模型。两次小模型解码输出均为 125 字节，与 x86_64 的 SHA256 相同。独立槽中用新包重编探针，128 位和 256 位 RVV 各通过 72 项量化点积，两种构建方式各通过 20 项矩阵乘法。指令记录确认两个向量长度分别进入对应的 IQ4_NL 和 MXFP4 内核。
