@@ -1,0 +1,27 @@
+# ROCm 7.14.1 与 Python 3.15
+
+## 2026-12-13 01:15 CST 构建检查点
+
+项目为 `home:Sakura286:ROCm`，主线保持系统 LLVM 23。34 个原有源码包加上 `python-joblib`，合计 35 个。保留 `rocm-bandwidth-test` 7.2.4 的既有例外。下列状态是检查点，实时结果以 OBS 为准。
+
+| 架构 | 构建成功 | 构建中 | 等待依赖 | 依赖无法解析 |
+| --- | ---: | ---: | ---: | ---: |
+| x86_64 | 12 | 7 | 16 | 0 |
+| riscv64 | 5 | 9 | 20 | 1 |
+
+上表统计 OBS 状态。相同产物可能由 OBS 判定为 unchanged，不能据此认定所有 RPM 都已换版或完成测试。
+
+## 配方与调度
+
+- `21dcb759161b312fc75b3bf96ac6e09ae895be49` 引入 Joblib 1.6.0，包含针对带点路径的测试修复。OBS 源码修订 2。
+- `58ba0a778e4ca07626557711b4cb461c25aa5cc7` 清除 11 个 SPEC 的调度指令，并为 hipSPARSELt 增加 psutil。对应 OBS 修订为 hipblaslt 14、hipcub 7、hiprand 6、hipsparselt 9、miopen 9、rccl 16、rocblas 8、rocfft 8、rocsolver 8、rocsparse 5、stinkytofu 7。
+- 只有 OBS 包中保存无前缀的 `_constraints`。hipblaslt 和 hipsparselt 在两个架构要求 jobs 至少为 32。hipcub、miopen、rccl、rocblas、rocfft、rocsolver 仅在 x86_64 保留原有门槛。其余包无包级限制。项目原有 riscv64 sandbox 配置保留。
+- 在 openruyi 之前依次引入 `home:misaka00251:python:rebuild` 与 `home:misaka00251:python`，分别使用 amd64 和 rva23 对应 x86_64 和 riscv64。两架构解析到适配 Python 3.15 的 libomp23-devel。保留 local 重建策略，显式请求重建未改源码的 23 个包。
+- 已对照 35 个展开源码目录和本地 SPEC、补丁，确认 12 个变更包的 .obsinfo 与上述 Git 提交一致。更新配方后须重新核对。
+
+## 验证与后续
+
+- x86_64 快速验证中。Joblib、Tensile 和 AMD SMI 已使用 Python 3.15.2 构建成功，Tensile 实际构建环境使用 Joblib 1.6.0。后续查新 RPM 的 ABI、功能和全栈发布。
+- riscv64 仍待验收。等待 Joblib 构建后再核实 Tensile 和 rocBLAS 的依赖解析。确认两个 Lt 包实际构建环境采用新 Joblib，检查调度与并行代码生成。若其他包仍依赖旧 Python，先查当前源码修订与实际构建环境，再决定是否重建。
+- RV64 沙盒使用本轮 rocm-core 7.14.1-2.2 及配套 devel、rocm-cmake 7.14.1-3.1 和 half 7.14.1-2.1，CMake 配置、编译、链接、RISC-V ELF 检查、ldd -r 和 CTest 通过。版本 API 返回 7.14.1，半精度计算结果 3.25。沙盒独立加载 Python 3.15.2。SG2044 暂不可用，尚未进行本轮真机或 GPU 验收。
+- 工作区证据目录为 `tmp/rocm714-py315/`。提交与源码见 `pushed.txt`、`verified.log` 和 `verified/`，仓库及调度见 `readback/`，构建请求见 `priority.log` 和 `rest.log`，当前快照见 `handoff-011533/result.xml`。沙盒配置、Python 启动和下游测试分别见 `rv-local.json`、`rv-python-final.log` 和 `test-base.log`。

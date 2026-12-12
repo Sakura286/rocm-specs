@@ -11,8 +11,14 @@
 ## 目录布局
 
 - `SPECS/<包名>/`：单包 SPEC、补丁和辅助文件；OBS 包名通常使用该目录名。
-- `SPECS/` 现有 69 个目录，其中 33 个属于 ROCm 栈（`rocm-*`、`hip*`、`roc*`、`miopen`、`half`、`python-tensile`、`amdsmi`、`stinkytofu`）；其余为 `python-torch`、`python-vllm` 等外围包。
+- `SPECS/` 包含 ROCm 栈及配套依赖（`rocm-*`、`hip*`、`roc*`、`miopen`、`half`、`python-tensile`、`amdsmi`、`stinkytofu`、`rccl`、`python-joblib`）；其余为 `python-torch`、`python-vllm` 等外围包。
 - `_service`、`_constraints` 等 OBS 服务配置在 OBS 项目侧维护，不在本仓库的包目录中；修改配方后须核对服务配置的 `revision=main` 和 `extract=SPECS/<包名>/*`。
+- 本仓库（Git）任何位置都不得存放 `_constraints`，`.spec` 内也不得写 `#!BuildConstraint:`。包级约束只在 OBS 包侧直接维护无 `_service:` 前缀的 `_constraints` XML。
+
+## 调度约束
+
+- `x86_64` 按需评估包级约束；`riscv64` 仅 `hipblaslt`、`hipsparselt` 允许使用包级约束。其他包若需约束，必须显式限定为仅 `x86_64`，不得无条件作用于双架构。
+- 在 OBS 包侧修改约束时核对 `_buildinfo` 的 `<constraint>` 条目、匹配 worker 和实际调度结果。
 
 ## OBS 触发工作流
 
@@ -23,6 +29,8 @@
 
 ## 验证约定
 
-- `amd64_build/x86_64`（依赖 `openruyi/x86_64`）用于快速验证；`riscv64_build/riscv64`（依赖 `openruyi/riscv64`）用于最终验收。
+- Python 3.15 过渡期的依赖来源按优先级为 `home:misaka00251:python:rebuild`、`home:misaka00251:python`、`openruyi`。前两个项目分别使用 `amd64` 和 `rva23` 对应 x86_64 和 riscv64。执行前复核项目 `_meta`。
+
+- `amd64_build/x86_64`用于快速验证；`riscv64_build/riscv64`用于最终验收。
 - 最终验收要求 riscv64 构建、发布、实际 RPM 检查及与包用途相符的功能验证；x86_64 通过不能代替 riscv64。需要目标机时使用 `ssh sh-plct-sg2044`。
 - 提交身份使用 `CHEN Xuan <chenxuan@iscas.ac.cn>`；临时文件、日志和构建产物放在工作区 `tmp/<任务名>/`，不使用系统 `/tmp` 或 `/var/tmp`。
