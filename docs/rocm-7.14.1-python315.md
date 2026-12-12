@@ -1,5 +1,24 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 02:03 CST Torch 和 Triton 已启用
+
+主线共有 38 个源码包。x86_64 启用 40 个构建目标，riscv64 启用 38 个，仅暂停 hipblaslt 和 hipsparselt。三个新增源码包均未设置包级约束，两个架构的十份构建依赖清单与对应源码摘要一致。未引入 vLLM。
+
+| 目标 | x86_64 | riscv64 |
+| --- | --- | --- |
+| python-torch 2.15.0 CPU | 已排队 | 构建中 |
+| python-torch 2.15.0 ROCm | 等待 Lt、MIOpen 等 | 等待 HIP、数学库等 |
+| python-triton 3.9.0 | 已排队 | 构建中 |
+| llama-cpp 1.1.1 CPU | 已排队 | 构建中 |
+| llama-cpp 1.1.1 ROCm | 已排队 | 等待 HIP 和数学库 |
+
+- Torch 配方提交 `f4e3e90`，OBS 修订 3，展开源码 `41f6297de5f35ebcb98355361982e0e0`。OBS 获取了后续提交 `64d4070`，已核实两次提交的 Torch 目录完全相同，15 个文件和 1 个归档一致。保留主线 `b7e77e0` 的系统 RCCL 支持、测试包文件及功能检查。CPU 关闭 NCCL。PyTorch 2.15 的 HIP 测试安装条件及系统 RCCL 的 CMake 目标已核对，实际编译和加载仍待验证。
+- Triton 配方提交 `64d4070`，OBS 修订 2，展开源码 `201f18067044d910972805b311ce1bb3`。7 个文件和 3 个归档一致。两个架构都解析到 Buddy 0.1.4、引导编译器 Clang 22.1.8 和 Python 3.15.2。
+- Torch 双架构均解析到 Python 3.15.2 和 LLVM 23.1.5。riscv64 的 ROCm 构建依赖中包括项目已有的 hipblaslt-devel 7.14.1-12.1 与 hipsparselt-devel 7.14.1-7.1。还需在构建完成后核实实际使用版本。
+- 本机仅验证到源码准备阶段。Torch 缺少的 pocketfft 和 Valgrind 头文件、Triton 缺少的 nanobind 许可证使用任务目录内占位文件。llama.cpp 的本地 CPU 基线能用固定随机权重的小模型重复推理，待新 RPM 重跑。
+- x86_64 构建成功 28、构建中 3、排队 4、等待依赖 5。riscv64 成功 12、构建中 9、等待依赖 16、失败 1。rocm-llvm 在两台 worker 解包 clang23-static 时失败，尚未确认文件系统原因。两套静态库解包合计约 38.8 GiB，正在核查动态库替代方案。
+- 工作区证据位于 `tmp/rocm714-py315/` 的 `frameworks/states/20261213-020300/`、`frameworks/staging/`、`torch-port/rccl/`、`triton-port/REPORT.md`、`llama-smoke/RESULT.md` 和 `llvm-review/RESULT.md`。
+
 ## 2026-12-13 01:53 CST llama-cpp 已启用，Python 三包通过 RV64 沙盒检查
 
 - `llama-cpp` 1.1.1（b12977）已推送到主线 `e92a69b53bc96176d21aba0100632d5fc6b22e7c`。OBS 修订 3，展开源码 `f121a80f7e3c4112134052f54d9f844f`。已核对 SPEC、四个补丁和源码归档，四个目标均已启用，只有 `_multibuild` 和 `_service`，未增加包级约束。x86_64 两种构建已调度，riscv64 CPU 构建中，ROCm 等待 HIP 和数学库。尚待新 RPM 运行验证。
