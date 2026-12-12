@@ -1,4 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
+## 2026-12-13 02:42 CST llama.cpp CPU 推理及 RISC-V 工具链验证
+
+- x86_64 快速验证使用 llama-cpp 1.1.1-4.1 真实 CPU RPM。修订 4 的源码摘要为 `2499dfaed89d52fffc03cf1f945288bd`，提交 `1e933fb`。验签通过。隔离加载包内的 libllama、ggml 和 CPU 后端，用本地生成的未训练 GGUF 连续推理两次，均完成 6 个提示词元和 15 次解码，输出 SHA-256 均为 `02b423bd5675a2e9a5542a5e516664a341c741b8627e20683b38529b2960e5b0`。llama-cli 对照通过。尚未验证 ROCm 后端或模型质量。
+- riscv64 沙盒以 rocm-llvm 修订 12 和 rocr-runtime 修订 6 的 RPM 通过 COMGR 3.3 的 C、C++ 和 CMake 消费测试。四项代码生成操作均成功，覆盖 GCN 汇编、OpenCL C 转位码、位码转可重定位对象和位码转汇编。hipcc 离线编译并链接 RISC-V 可执行文件，解包确认设备对象为 gfx1100。私有库目录加入动态库搜索路径后，ldd -r 未报告缺库或未解析符号。未执行 GPU 内核。
+- 02:42 构建快照中 x86_64 成功 35/40，正在构建 hipSPARSELt、Torch CPU 和 Triton。Torch ROCm 仅等待 hipSPARSELt，llama.cpp ROCm 修订 4 仍因编译器识别问题失败。riscv64 成功 17/38，另有 11 项构建中、10 项等待依赖，两个 Lt 包按约定暂停。
+- 02:39 的公开仓库索引签名和 primary 摘要均通过校验，索引仍为 11 月版本。直接从 OBS 取回索引中同名同版本的 6 个 RPM 并逐一验签、核实大小和 SHA-256，全部匹配。两架构各有 half、rocm-cmake，riscv64 另有 roctracer 和 roctracer-devel。其他已构建 RPM 在公开索引中尚未匹配，x86_64 有 75 个，riscv64 有 29 个。未把其他架构缓存或 OBS 构建成功计为公开发布。
+- 工作区证据位于 `tmp/rocm714-py315/` 下的 `llama-x86-rpm/RESULT.md`、`llvm-rv-test/RESULT.md`、`llvm-rv-link/RESULT.md`、`summary-024223/result.xml`、`publication/summary.json`、`publication-identity/20261213-024101/sha.json` 和 `publication-recheck/replay.log`。最后一项是离线重放，沿用 02:39 的索引和构建记录。
 
 ## 2026-12-13 02:32 CST riscv64 的 ROCR 构建通过
 
