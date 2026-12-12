@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 04:15 CST llama.cpp 修订 5 的开发包与 RVV 补测
+
+- x86_64 在隔离的 openRuyi 用户空间中使用 GCC 16、CMake 4.4.5 和 pkgconf 3.0.11。清除额外路径设置后，CPU 与 ROCm 两种开发包都能从默认目录找到 llama 和 ggml，使用 CMake 和 pkg-config 编译的消费者也都能加载模型。此前宿主编译器下需要指定库目录，目标工具链下无需修改配方。
+- riscv64 在本机 QEMU 用户态沙盒内分别设置 128 位和 256 位向量长度。两种长度下，IQ4_NL、MXFP4 点积均通过 72 项，包含 8 个仅尾块非零的用例。点积与通用实现逐位相同，相对双精度参考值的最大绝对误差为 4.77e-7。CMake 和 pkg-config 构建的矩阵乘法测试各通过 20 项。用实际插件符号地址核对 QEMU 指令记录，确认两次分别命中对应长度的内核。未在物理设备上验证。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `llama-devel-native-x86/RESULT.md`、`llama-rv-quant/RESULT.md` 和 `llama-vlen-check/checks.json`。修订 6 尚在构建，后续需核对新包。
+
 ## 2026-12-13 04:07 CST llama.cpp 许可证修复已进入 OBS 修订 6
 
 - 修订 5 的 riscv64 CPU 包通过验签，在本机 RV64 沙盒中完成两次离线推理。两次输出与 x86_64 的三次结果逐字节一致。x86_64 两种版本的开发包在指定库目录后通过 CMake 和 pkg-config 消费测试。
