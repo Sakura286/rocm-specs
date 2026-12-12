@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 05:17 CST RISC-V 的 llama.cpp CPU 修订 6、hipCUB 测试包与 rocSPARSE
+
+- llama.cpp CPU 的 1.1.1-6.1 主包和开发包验签通过。主包三份许可证与源码一致，OBS 选中的 55 项 CTest 全部通过。RV64 沙盒内 CMake 与 pkg-config 使用解包前缀均可编译、链接并加载模型。两次小模型解码输出均为 125 字节，与 x86_64 的 SHA256 相同。独立槽中用新包重编探针，128 位和 256 位 RVV 各通过 72 项量化点积，两种构建方式各通过 20 项矩阵乘法。指令记录确认两个向量长度分别进入对应的 IQ4_NL 和 MXFP4 内核。
+- hipcub-test 7.14.1-7.1 的 49 个 RISC-V 程序均通过动态链接检查。仅执行无需设备的 test_hipcub_no_half_operators，退出码为 0。其余 48 个程序的 82 个代码包中，逐项核对了 gfx1100、gfx1101、gfx1200、gfx1201 共 328 个设备 ELF。构建用 rocm-hip 7.1 和 gtest 3.30，沙盒加载用 rocm-hip 7.2 和 gtest 3.28。尚未运行 GPU 测试。
+- rocSPARSE 修订 5 使用构建时的 rocBLAS 7.14.1-6.1 补测，两个依赖包的 SIGMD5 均与构建环境相符。严格链接、无设备错误路径、有效矩阵与 COO 描述符生命周期均通过。空指针销毁断言失败，探针退出 13。头文件提及无效指针返回 3，源码 rocsparse_auxiliary.cpp 第 892 行的函数直接删除描述符后返回成功，两个架构传入空指针时均返回 0。保留此差异，待 rocBLAS 修订 8 构建后再测新组合。
+- OBS 中 x86_64 成功 39/41，Torch CPU 于 05:08 自动重新开编，两个 Torch 目标均在编译。riscv64 成功 27/39，5 项构建中，7 项等待依赖，另有两个 Lt 暂停。05:15 两架构公开仓库签名有效，索引仍为 11 月 14 日版本。RISC-V 的 llama.cpp ROCm 版尚未构建，未进行 SG2044 或 GPU 验收。
+- 证据在工作区 `tmp/rocm714-py315/` 下的 `llama-rv-rev6/RESULT.md`、`llama-vlen6/RESULT.md`、`rv-hipcub-tests/RESULT.md`、`rv-rocsparse-buildenv/RESULT.md`、`check-051330/hipcub-verify.json`、`check-051330/rocsparse-null.txt`、`pub-index-051510/summary.json` 和 `check-051711/result.xml`。
+
 ## 2026-12-13 05:07 CST RISC-V 的 hipCUB 联合编译通过，rocSPARSE 已构建
 
 - hipCUB 修订 7 的实际 RPM 为 7.14.1-7.1。构建历史与已保存的构建环境均为第 1 次，使用 hipcc 11.1、rocm-hip 7.1 和 Python 3.15.2。当前依赖预解析的第 2 次包含较新的工具链，不能用来描述已有 RPM。用新工具链在本机 RISC-V 沙盒联合编译 rocPRIM、hipCUB 和 rocThrust，CMake 默认选择 HIP 链接器，得到 RISC-V 可执行文件及 gfx1100 设备对象。未执行 GPU 内核。
