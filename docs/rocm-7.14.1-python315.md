@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 01:22 CST 暂停两个 Lt 包
+
+按用户要求，主线 OBS 项目 `home:Sakura286:ROCm` 的 `hipblaslt` 和 `hipsparselt` 已在包级 `_meta` 关闭构建。两个架构均返回 `disabled`，原有 `_constraints` 不变。已终止正在运行的 x86_64 hipblaslt 构建，确认没有 worker 继续执行这两个包。ROCm10 未改动。
+
+在用户要求恢复前，重建和验收范围为另外 33 个源码包，两个 Lt 包的构建环境和功能验证暂缓。暂停前后的元数据与调度记录保存在工作区 `tmp/rocm714-py315/hold-lt/`，复核快照为 `012237/`。
+
 ## 2026-12-13 01:15 CST 构建检查点
 
 项目为 `home:Sakura286:ROCm`，主线保持系统 LLVM 23。34 个原有源码包加上 `python-joblib`，合计 35 个。保留 `rocm-bandwidth-test` 7.2.4 的既有例外。下列状态是检查点，实时结果以 OBS 为准。
