@@ -255,6 +255,8 @@ validation of %{name}. This is not the complete upstream Python test suite.
 2010-gate-rvv-kernel-on-vector-target.patch
 # Drop license-files entries for unbundled third_party dirs removed in %prep
 2011-prune-unbundled-license-files.patch
+# Keep the selected LLVM OpenMP runtime visible to torch_cpu and its consumers.
+2012-torch-cpu-openmp-runtime-path.patch
 
 %description
 PyTorch is a Python package that provides two high-level features:
