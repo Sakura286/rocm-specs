@@ -1,11 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
-## 2026-12-13 05:43 CST RISC-V 的 hipFFT 与新版 rocFFT 兼容性
+## 2026-12-13 05:50 CST RISC-V 的 hipFFT 与新版 rocFFT 兼容性
 
 - hipFFT 修订 3 第二次作业于 04:54:50 以 unchanged 结束，OBS 继续提供 7.14.1-3.1。主包、开发包和测试包均已验签，大小和 SHA256 与公开仓库的签名索引相符。无需等待 3.2。
-- hipFFT 3.1 构建时使用 rocFFT 6.1。沙盒改用本轮 rocFFT 8.1，直接链接与 CMake 两种方式均通过，版本查询分别返回 10038 和 1.0.38。无设备时 hipfftPlan1d 返回 5，rocfft_setup 返回 1。尚未验证 GPU 计算精度。两个测试程序的 FFTW 依赖另行补测。
-- x86_64 成功 39/41，两个 Torch 目标仍在编译。riscv64 成功 27/39，5 项在构建，7 项等待依赖，两个 Lt 暂停。公开仓库仍为 11 月 14 日索引，rocFFT 8.1 尚未发布。
-- 工作区证据见 `tmp/rocm714-py315/` 下的 `check-054209/hipfft-jobs.xml`、`check-054209/result.xml`、`pub-index-054307/checks.txt` 和 `rv-fft/RESULT.md`。
+- hipFFT 3.1 构建时使用 rocFFT 6.1。沙盒改用本轮 rocFFT 8.1，直接链接与 CMake 两种方式均通过，版本查询分别返回 10038 和 1.0.38。无设备时 hipfftPlan1d 返回 5，rocfft_setup 返回 1。
+- 两组主机 API 探针均通过。rocFFT 能创建和销毁描述符，设置交错及平面布局，拒绝非有限缩放值，正确处理 field 和 brick。hipFFT 的版本属性可还原为 10038，非法属性和空输出指针均返回 4。
+- 补入与 rocFFT 构建环境摘要一致的 FFTW 3.3.11-12.2.or 后，两个测试程序的四项 FFTW 依赖全部解析，ldd -r 无未定义符号。两者在解析命令行前查询 GPU 数量，因 hipErrorNoDevice 退出 134，连 --help 也无法显示。四点 DFT 仅验证了 FFTW 参考库。尚未验证 GPU FFT 数值。
+- x86_64 成功 39/41，两个 Torch 目标仍在编译。riscv64 成功 27/39，5 项在构建，7 项等待依赖，两个 Lt 暂停。05:43 公开仓库仍为 11 月 14 日索引，rocFFT 8.1 尚未发布。
+- 工作区证据见 `tmp/rocm714-py315/` 下的 `check-054209/hipfft-jobs.xml`、`check-055008/result.xml`、`pub-index-054307/checks.txt` 和 `rv-fft/`、`rv-fft-tests/`、`check-054622/`、`rv-fft-host/` 各自的 `RESULT.md`。
 
 ## 2026-12-13 05:17 CST RISC-V 的 llama.cpp CPU 修订 6、hipCUB 测试包与 rocSPARSE
 
