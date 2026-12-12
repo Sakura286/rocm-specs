@@ -66,8 +66,8 @@ BuildOption(conf):  -DCMAKE_CXX_COMPILER_ARG1="--gcc-triple=%{_target_platform}"
 %endif
 %ifarch riscv64
 BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform}"
-# Reduce simultaneous codegen allocations on the default OBS workers.
-BuildOption(conf):  -DTENSILELITE_BUILD_PARALLEL_LEVEL=2
+# Match the 32-job minimum in the OBS package's _constraints.
+BuildOption(conf):  -DTENSILELITE_BUILD_PARALLEL_LEVEL=32
 %else
 BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT="--target=%{_target_cpu}-openruyi-linux-gnu"
 %endif
