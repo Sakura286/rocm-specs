@@ -25,6 +25,13 @@
 %global flavor @BUILD_FLAVOR@%{nil}
 %if "%{flavor}" == "rocm"
 %bcond rocm 1
+# LLVM 24 requires a host environment in HIP offload bundle IDs.
+# RISC-V GCC is installed under the native triple without the GNU suffix.
+%ifarch riscv64
+%global hip_host_flags --target=%{_target_cpu}-openruyi-linux-gnu --gcc-triple=%{_target_platform}
+%else
+%global hip_host_flags --target=%{_target_cpu}-openruyi-linux-gnu
+%endif
 %else
 %bcond rocm 0
 %endif
@@ -476,7 +483,7 @@ export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 # System clang cannot auto-detect rocm-device-libs bitcode;
 # set both HIP_DEVICE_LIB_PATH and HIPFLAGS so compiler detection and CMake builds can find it.
 export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
-export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+export HIPFLAGS="%{hip_host_flags} --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 
 export CMAKE_NO_SYSTEM_FROM_IMPORTED=ON
 %endif
@@ -501,7 +508,7 @@ export ROCM_PATH=`hipconfig -R`
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
-export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+export HIPFLAGS="%{hip_host_flags} --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 %endif
 
 %install -a
