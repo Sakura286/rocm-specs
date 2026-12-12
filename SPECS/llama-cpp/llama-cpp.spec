@@ -87,10 +87,9 @@ BuildOption(conf):  -DGGML_CPU_ALL_VARIANTS=ON
 %if %{with rocm}
 BuildOption(conf):  -DGGML_HIP=ON
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
-# LLVM 23's HIP bundler requires the host triple's environment field.
-# Only the HIP compiler is pointed at the GNU triple: the host C++ compiler
-# stays the system compiler and is not offload-bundled.
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
+# The HIP compiler probe drops CMAKE_HIP_COMPILER_TARGET. Pass the full
+# host triple in the initial HIP flags so LLVM 23 can bundle device code.
+BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT=--target=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %endif
 %if %{with vulkan}
