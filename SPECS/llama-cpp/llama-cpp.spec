@@ -159,6 +159,10 @@ Provides:       llama-cpp-devel = %{version}-%{release}
 Headers, shared-library links, pkg-config metadata, and CMake package files for
 developing applications against llama.cpp and ggml.
 
+%prep -a
+# License files are installed by basename, so keep the vendored cpp-httplib license distinct
+cp vendor/cpp-httplib/LICENSE LICENSE-cpp-httplib
+
 %conf -p
 %if %{with rocm}
 # HIPFLAGS reaches CMake HIP compiler-id detection (FLAGS_INIT does not
@@ -186,7 +190,7 @@ LD_LIBRARY_PATH=%{_vpath_builddir}/bin %{_vpath_builddir}/bin/llama-cli --versio
 
 %files
 %doc README.md
-%license LICENSE licenses/LICENSE-jsonhpp vendor/cpp-httplib/LICENSE
+%license LICENSE LICENSE-cpp-httplib licenses/LICENSE-jsonhpp
 %{_bindir}/llama*
 %{_libdir}/ggml/
 %{_libdir}/libggml*.so.*
