@@ -480,10 +480,16 @@ export ROCM_PATH=`hipconfig -R`
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 
-# System clang cannot auto-detect rocm-device-libs bitcode;
-# set both HIP_DEVICE_LIB_PATH and HIPFLAGS so compiler detection and CMake builds can find it.
-export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
-export HIPFLAGS="%{hip_host_flags} --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+# HIP links with compiler-rt under the GNU host triple. The distribution
+# installs the same ABI under the native triple without the GNU suffix.
+resource_dir="$(%{rocmllvm_bindir}/clang -print-resource-dir)"
+mkdir -p %{_builddir}/clang-resource/lib
+ln -sfn "$resource_dir/include" %{_builddir}/clang-resource/include
+ln -sfn "$resource_dir/amdgcn" %{_builddir}/clang-resource/amdgcn
+ln -sfn "$resource_dir/lib/%{_target_platform}" %{_builddir}/clang-resource/lib/%{_target_platform}
+ln -sfn "$resource_dir/lib/%{_target_platform}" %{_builddir}/clang-resource/lib/%{_target_cpu}-openruyi-linux-gnu
+export HIP_DEVICE_LIB_PATH="$resource_dir/amdgcn/bitcode"
+export HIPFLAGS="%{hip_host_flags} -resource-dir=%{_builddir}/clang-resource --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 
 export CMAKE_NO_SYSTEM_FROM_IMPORTED=ON
 %endif
@@ -508,7 +514,7 @@ export ROCM_PATH=`hipconfig -R`
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
-export HIPFLAGS="%{hip_host_flags} --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+export HIPFLAGS="%{hip_host_flags} -resource-dir=%{_builddir}/clang-resource --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 %endif
 
 %install -a
