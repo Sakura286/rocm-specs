@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 04:07 CST llama.cpp 许可证修复已进入 OBS 修订 6
+
+- 修订 5 的 riscv64 CPU 包通过验签，在本机 RV64 沙盒中完成两次离线推理。两次输出与 x86_64 的三次结果逐字节一致。x86_64 两种版本的开发包在指定库目录后通过 CMake 和 pkg-config 消费测试。
+- 提交 `876f145` 在打包前将 cpp-httplib 许可证另存为 LICENSE-cpp-httplib，避免覆盖 ggml 作者的 LICENSE。对照打包已复现旧包缺失主许可证，并验证新写法可保留三份与源码摘要一致的许可证。两种版本的实际新 RPM 仍须重验。
+- OBS 修订 6 的展开源码摘要为 `82956349123b3d73b93f136da44df3a8`。已核对 5 个配方文件、1 个源码归档、4 个构建目标的依赖及 3 个已启动任务的日志。riscv64 ROCm 版仍等待 hipBLAS、rocBLAS 和 rocSOLVER。
+- x86_64 成功 37/41，另有 4 项构建中。riscv64 成功 21/39，10 项构建中，8 项等依赖，另有两个 Lt 继续暂停。两个架构的 Torch、Triton 和 llama.cpp 均无包级调度约束。公开仓库签名和索引摘要通过，索引仍停留在 11 月 14 日。
+- 工作区证据位于 `tmp/rocm714-py315/` 下的 `check-040311/llama-rev5-outputs.json`、`llama-devel-x86/RESULT.md`、`llama-license/REPORT.md`、`frameworks/staging/llama-cpp/20261213-040722/`、`frameworks/states/20261213-040725/` 和 `pub-index-040716/summary.json`。
+
 ## 2026-12-13 03:55 CST llama.cpp 修订 5 通过三项构建，发现许可证文件覆盖
 
 - x86_64 上 llama.cpp 1.1.1-5.1 的 CPU 和 ROCm 版分别通过所选的 55 项和 54 项 CTest。隔离环境中 CPU 版一次、ROCm 版两次均以 CPU 解码同一份小型未训练 GGUF。三次输出均为 125 字节，SHA256 为 `02b423bd5675a2e9a5542a5e516664a341c741b8627e20683b38529b2960e5b0`。HIP 插件包含 gfx1100、gfx1101、gfx1200、gfx1201 四种目标，动态加载后初始化报告无设备。未验证 GPU 推理。
