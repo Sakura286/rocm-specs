@@ -1,0 +1,82 @@
+Subject: [PATCH] Use int8_t for Q8_1 MMQ quants and Q8_0 dequant reads
+
+On riscv64 the HIP device compiler defaults plain char to unsigned
+(__CHAR_UNSIGNED__=1). The Q8_1 MMQ quantize kernels stored
+roundf() results in char4 quads and summed them as ints, so negative
+quants were zero-extended -- and float -> unsigned char conversion of
+a negative value is undefined behavior -- corrupting the partial sums
+and scales fed to MMQ. The specialized Q8_0 -> F16 conversion read
+the int8_t quants through char2 and likewise zero-extended negatives.
+
+Store the MMQ quants in an explicit int8_t quad (same 4-byte layout
+and alignment as char4, asserted below) and read the Q8_0 quants as
+int8_t. Quantized values are in [-127, 127], so the stored bytes are
+identical on signed-char targets; the MMQ/WMMA dispatch is unchanged
+and no fallback path is introduced. Verified on gfx1201/riscv64 with
+clang 24: test-backend-ops MUL_MAT failures drop from 673 to 16 cases
+and MUL_MAT_ID from 482 to 2 (the remainder also fail on the unfixed
+build; zero regressions), and Qwen2.5 Q4_K_M generates correctly at
+ubatch 16. The pre-existing unguarded amax==0 case in the regular
+MMQ quantizer is intentionally left unchanged.
+
+---
+--- a/ggml/src/ggml-cuda/quantize.cu
++++ b/ggml/src/ggml-cuda/quantize.cu
+@@ -2,6 +2,14 @@
+ #include "convert.cuh"
+ #include <cstdint>
+ 
++// Q8_1 MMQ quantized quad: values are signed and in [-127, 127]. Plain char
++// is unsigned on riscv64, which corrupts the float->char conversion and the
++// int sum over quads below. Layout must match the 4 qs bytes it is stored to.
++struct alignas(4) q8_1_mmq_quad {
++    int8_t x, y, z, w;
++};
++static_assert(sizeof(q8_1_mmq_quad) == sizeof(char4), "q8_1_mmq_quad must match char4 size");
++
+ // 4 consecutive values of x as float4, x + 4*i is aligned to 4 values
+ template <typename src_t>
+ static __device__ __forceinline__ float4 quantize_load4(const src_t * x, const int64_t i) {
+@@ -582,7 +590,7 @@
+     }
+ 
+     const float d_inv = 127.0f / amax;
+-    char4 q;
++    q8_1_mmq_quad q;
+     q.x = roundf(xi.x*d_inv);
+     q.y = roundf(xi.y*d_inv);
+     q.z = roundf(xi.z*d_inv);
+@@ -616,7 +624,7 @@
+         }
+ 
+         // Write back 4 int8 values as a single 32 bit value for better memory bandwidth:
+-        char4 * yqs4 = (char4 *) y[ib].qs;
++        q8_1_mmq_quad * yqs4 = (q8_1_mmq_quad *) y[ib].qs;
+         yqs4[iqs/4] = q;
+ 
+         if (ds_layout == MMQ_Q8_1_DS_LAYOUT_D2S6) {
+@@ -720,7 +728,7 @@
+     amax = warp_reduce_max<8>(amax);
+ 
+     const float d_inv = amax == 0.0f ? 0.0f : 127.0f / amax;
+-    char4 q;
++    q8_1_mmq_quad q;
+     q.x = roundf(xi.x*d_inv);
+     q.y = roundf(xi.y*d_inv);
+     q.z = roundf(xi.z*d_inv);
+--- a/ggml/src/ggml-cuda/convert.cu
++++ b/ggml/src/ggml-cuda/convert.cu
+@@ -80,9 +80,11 @@
+ 
+         const half * b0 = ((const half  *) vals) + (sizeof(block_q8_0)/sizeof(half)) * ((iy + 2*threadIdx.x)/QK8_0);
+         const half    d = *b0;
+-        const char2  qs = ((const char2 *) (b0 + 1))[threadIdx.x % (QK8_0/2)];
++        // block_q8_0 qs are int8_t; plain char is unsigned on riscv64 and
++        // would zero-extend negative quants instead of sign-extending them.
++        const int8_t * qs = ((const int8_t *) (b0 + 1)) + 2*(threadIdx.x % (QK8_0/2));
+ 
+-        y2[iy/2 + threadIdx.x] = __hmul2(make_half2(qs.x, qs.y), __half2half2(d));
++        y2[iy/2 + threadIdx.x] = __hmul2(make_half2(qs[0], qs[1]), __half2half2(d));
+     }
+ #else
+     GGML_UNUSED_VARS(vx, y, k, rows, n_rows);

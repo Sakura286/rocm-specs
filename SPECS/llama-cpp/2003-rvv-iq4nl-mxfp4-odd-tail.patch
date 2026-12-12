@@ -1,0 +1,102 @@
+Subject: [PATCH] Handle odd trailing block in RISC-V RVV iq4_nl/mxfp4 vec_dot
+
+The vl128/vl256 iq4_nl and mxfp4 vec_dot kernels process blocks in
+pairs (for (; ib + 1 < nb; ib += 2)) and never handled a leftover
+single block, so odd block counts (k=32, 96, 160, ...) silently
+dropped the last block; k=32 returned zero. The generic
+implementation processes every block, so CPU results disagreed
+with the GPU and with a dequantized double reference for odd
+block counts.
+
+Add the generic per-block tail (identical byte unpacking and
+scale arithmetic) after the pair loop in all four kernels. Even
+block counts are unaffected: the tail branch is not taken and
+the pair loop is unchanged.
+
+Verified on riscv64: on SG2044 (VLEN 128, dispatcher selects
+vl128) the fixed kernels match the generic implementation
+bit-for-bit for 1..8 blocks, and under qemu-user tt-ascalon
+(VLEN 256, selects vl256) likewise; dequantized double
+references and full MUL_MAT/MUL_MAT_ID probes agree for
+k=32/64/96/128/160/224. Real-hardware VLEN >= 256 execution
+was not available at verification time.
+
+---
+--- a/ggml/src/ggml-cpu/arch/riscv/quants.c
++++ b/ggml/src/ggml-cpu/arch/riscv/quants.c
+@@ -5528,6 +5528,17 @@
+         sumf += ((GGML_CPU_FP16_TO_FP32(x[ib + 1].d) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
+     }
+ 
++    // Process the remaining block when nb is odd.
++    if (ib < nb) {
++        const float d = GGML_CPU_FP16_TO_FP32(y[ib].d)*GGML_CPU_FP16_TO_FP32(x[ib].d);
++        int sumi1 = 0, sumi2 = 0;
++        for (int j = 0; j < QK4_NL/2; ++j) {
++            sumi1 += y[ib].qs[j+       0] * kvalues_iq4nl[x[ib].qs[j] & 0xf];
++            sumi2 += y[ib].qs[j+QK4_NL/2] * kvalues_iq4nl[x[ib].qs[j] >>  4];
++        }
++        sumf += d * (sumi1 + sumi2);
++    }
++
+     *s = sumf;
+ }
+ 
+@@ -5585,6 +5596,17 @@
+         sumf += ((GGML_CPU_FP16_TO_FP32(x[ib + 1].d) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
+     }
+ 
++    // Process the remaining block when nb is odd.
++    if (ib < nb) {
++        const float d = GGML_CPU_FP16_TO_FP32(y[ib].d)*GGML_CPU_FP16_TO_FP32(x[ib].d);
++        int sumi1 = 0, sumi2 = 0;
++        for (int j = 0; j < QK4_NL/2; ++j) {
++            sumi1 += y[ib].qs[j+       0] * kvalues_iq4nl[x[ib].qs[j] & 0xf];
++            sumi2 += y[ib].qs[j+QK4_NL/2] * kvalues_iq4nl[x[ib].qs[j] >>  4];
++        }
++        sumf += d * (sumi1 + sumi2);
++    }
++
+     *s = sumf;
+ }
+ #endif
+@@ -6519,6 +6541,19 @@
+         sumf += ((GGML_E8M0_TO_FP32_HALF(x[ib + 1].e) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
+     }
+ 
++    // Process the remaining block when nb is odd.
++    if (ib < nb) {
++        const float d = GGML_CPU_FP16_TO_FP32(y[ib].d)*GGML_E8M0_TO_FP32_HALF(x[ib].e);
++
++        int sumi1 = 0;
++        int sumi2 = 0;
++        for (int j = 0; j < QK_MXFP4/2; ++j) {
++            sumi1 += y[ib].qs[j +          0] * kvalues_mxfp4[x[ib].qs[j] & 0xf];
++            sumi2 += y[ib].qs[j + QK_MXFP4/2] * kvalues_mxfp4[x[ib].qs[j] >>  4];
++        }
++        sumf += d * (sumi1 + sumi2);
++    }
++
+     *s = sumf;
+ }
+ 
+@@ -6576,6 +6611,19 @@
+         sumf += ((GGML_E8M0_TO_FP32_HALF(x[ib + 1].e) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
+     }
+ 
++    // Process the remaining block when nb is odd.
++    if (ib < nb) {
++        const float d = GGML_CPU_FP16_TO_FP32(y[ib].d)*GGML_E8M0_TO_FP32_HALF(x[ib].e);
++
++        int sumi1 = 0;
++        int sumi2 = 0;
++        for (int j = 0; j < QK_MXFP4/2; ++j) {
++            sumi1 += y[ib].qs[j +          0] * kvalues_mxfp4[x[ib].qs[j] & 0xf];
++            sumi2 += y[ib].qs[j + QK_MXFP4/2] * kvalues_mxfp4[x[ib].qs[j] >>  4];
++        }
++        sumf += d * (sumi1 + sumi2);
++    }
++
+     *s = sumf;
+ }
+ #endif
