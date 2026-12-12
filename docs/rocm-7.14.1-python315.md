@@ -1,5 +1,21 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 02:10 CST 三个包已移除 clang23-static
+
+riscv64 上 rocm-llvm 两次、rocr-runtime 两次、hipify 一次在初始化构建根时解包 clang23-static 失败。报错涉及 libclangCodeGen.a 或 libclangDaemon.a，具体文件系统原因未确定。三个修复均已推送，已核对展开源码、原始归档和双架构构建依赖。未增加调度约束。
+
+| 包 | 主线提交 | OBS 修订 | 构建依赖与本地验证 |
+| --- | --- | --- | --- |
+| rocm-llvm | `2b547f1` | 12 | 保留 LLVM 的 CMake 导出和 llvm23-static。COMGR 链接 libclang-cpp 和 libLLVM，版本查询返回 3.3。 |
+| rocr-runtime | `ea6e627` | 6 | 直接查找 clang 与 llvm-objcopy，两套静态库均已移除。实际编译得到 18 个 blit 与 8 个 trap 代码对象，并生成 OpenCL 源文件。 |
+| hipify | `f2d4da4` | 3 | 保留 llvm23-static，使用 clang-cpp。修正系统 Clang 资源目录后，在模拟安装路径下用示例声明头转换 CUDA 源码，默认和显式资源目录结果一致。 |
+
+本地 COMGR、HIPIFY 使用 LLVM 23.1.7 的共享库与静态归档占位文件，构建时针对宿主 glibc 版本差异调整链接选项。ROCR 着色器使用 23.1.5。OBS 采用 23.1.5。新 RPM 仍须复测。02:10 的 rocm-llvm 在 riscv64 构建中，在 x86_64 排队，另外两个包都等待其产物。x86_64 成功 25/40，riscv64 成功 12/38。修订更新使原先成功的三个 x86_64 包重新进入队列。
+
+此前 x86_64 的 12 个数学和通信包通过头文件、链接或主机 API 检查，RCCL 的 AltRsmi 测试通过 44 项。复核该测试目录中含基座依赖的 35 个 RPM，签名与摘要均通过。无 GPU 时 rocRAND 和 hipRAND 的生成器销毁测试触发 SIGABRT，原因待进一步确认。未验收 GPU 计算或多卡通信。工具链新 RPM 可用后须重跑 HIP 离线编译。
+
+工作区证据位于 `tmp/rocm714-py315/` 下的 `toolchain-check/`、`llvm-fix/REPORT.md`、`rocr-driver/REPORT.md`、`hipify-final/RESULT.md`、`x86-math/RESULT.md` 与 `x86-math/checks/signatures.log`。
+
 ## 2026-12-13 02:03 CST Torch 和 Triton 已启用
 
 主线共有 38 个源码包。x86_64 启用 40 个构建目标，riscv64 启用 38 个，仅暂停 hipblaslt 和 hipsparselt。三个新增源码包均未设置包级约束，两个架构的十份构建依赖清单与对应源码摘要一致。未引入 vLLM。
