@@ -153,6 +153,7 @@ BuildRequires:  cmake(hipblas)
 BuildRequires:  cmake(hipblaslt)
 BuildRequires:  cmake(hipcub)
 BuildRequires:  cmake(hipfft)
+BuildRequires:  cmake(hipfile)
 BuildRequires:  cmake(hiprand)
 BuildRequires:  cmake(hiprtc)
 BuildRequires:  cmake(hipsparse)
@@ -197,6 +198,10 @@ Conflicts:      python-%{srcname}-rocm
 Summary:        Development files for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       cmake(concurrentqueue)
+%if %{with rocm}
+# Caffe2Config includes LoadHIP when downstream projects find Torch.
+Requires:       cmake(hipfile)
+%endif
 
 %description devel
 Headers and CMake metadata for building C++ and HIP extensions against the
