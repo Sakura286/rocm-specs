@@ -1,5 +1,19 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 01:45 CST 扩展构建范围
+
+主线新增两个源码包，计划在 x86_64 和 riscv64 各增加三个构建目标。Torch 和 Triton 均不添加包级调度约束。本轮不接入 vLLM。原有 35 个包继续跟进，只有 riscv64 的 hipblaslt 和 hipsparselt 保持暂停。
+
+| OBS 目标 | 基线 | 实际 RPM 验证项目 |
+| --- | --- | --- |
+| python-torch | openRuyi 2.15.0，默认 CPU | 导入、张量计算、自动求导及 CPU 构建标识 |
+| python-torch:rocm | 同一源码包，OBS 原生 `_multibuild` 增加 rocm | 隔离安装，核实 HIP 版本、动态链接、RCCL 与可执行的算子 |
+| python-triton | openRuyi 3.9.0，Buddy 0.1.4 与固定 LLVM 源码 | 导入、CPU JIT 与 AMD 离线代码生成 |
+
+配置依据为 openRuyi 的 Torch 提交 `46749b6109b9a954477cc414c874732612c1af5a` 和 Triton 提交 `a2d64686541d4f1cfe9cb14fd44267b1f2489462`。OBS 两个源码包均跟踪 `Sakura286/rocm-specs` 的 `main`，已配置服务，首次同步仍指向旧配方，暂缓调度。新版通过本地门禁、推送及展开源码核对后再逐包启用。
+
+依赖预解析中，两个架构的 CPU Torch 和 Triton 均可解析。x86_64 的 ROCm Torch 选到本项目 7.14.1 的 HIP、AMD SMI 和两个 Lt 开发包。riscv64 的 ROCm Torch 等待 AMD SMI 完成 Python 3.15 重建。预解析不计入构建成功数。证据在工作区 `tmp/rocm714-py315/frameworks/` 的 `preview/`、`staging/` 和 `states/20261213-014529/`。
+
 ## 2026-12-13 01:36 CST x86_64 Python RPM 快速验证
 
 - Joblib 1.6.0-2.1、Tensile 7.14.1-3.2 和 AMD SMI 7.14.1-4.2 三个 RPM 的 Python ABI 均为 3.15。在独立目录用 Python 3.15.2 运行，Joblib 通过多进程、资源清理和缓存检查，Tensile 通过双进程 ParallelMap 和 CLI 帮助检查。已复核 13 份文件的 SHA-256，未验证 OBS 签名。
