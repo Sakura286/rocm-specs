@@ -1,10 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
-## 2026-12-13 01:22 CST 暂停两个 Lt 包
+## 2026-12-13 01:24 CST 仅暂停 riscv64 的两个 Lt 包
 
-按用户要求，主线 OBS 项目 `home:Sakura286:ROCm` 的 `hipblaslt` 和 `hipsparselt` 已在包级 `_meta` 关闭构建。两个架构均返回 `disabled`，原有 `_constraints` 不变。已终止正在运行的 x86_64 hipblaslt 构建，确认没有 worker 继续执行这两个包。ROCm10 未改动。
+主线 OBS 项目 `home:Sakura286:ROCm` 中，`hipblaslt` 和 `hipsparselt` 的包级 `_meta` 均设为 `<build><disable arch="riscv64"/></build>`。x86_64 继续跟进全部 35 个包，riscv64 跟进其余 33 个包。两包原有 `_constraints` 保持不变，ROCm10 未改动。
 
-在用户要求恢复前，重建和验收范围为另外 33 个源码包，两个 Lt 包的构建环境和功能验证暂缓。暂停前后的元数据与调度记录保存在工作区 `tmp/rocm714-py315/hold-lt/`，复核快照为 `012237/`。
+01:22 曾暂停双架构并终止 x86_64 hipblaslt 构建。01:24 恢复 x86_64 后，hipblaslt 已重新开跑，hipsparselt 等待 hipsparse、rocsparse 和 rocblas。两包 x86_64 的 `_buildinfo` 均解析到 Python 3.15.2 和 Joblib 1.6.0，hipsparselt 另解析到 psutil 7.2.2，待成功后核实实际构建环境。riscv64 两包均为 `disabled`，Joblib 已成功，Tensile 正在构建。
+
+工作区 `tmp/rocm714-py315/hold-lt/` 保存首次暂停记录，`tmp/rocm714-py315/hold-rv/` 保存最新元数据、构建日志和调度记录，复核快照为 `012459/`。
 
 ## 2026-12-13 01:15 CST 构建检查点
 
