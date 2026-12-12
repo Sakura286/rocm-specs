@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 03:40 CST Triton 通过 x86_64 构建，RISC-V 测试环境已就绪
+
+- x86_64 的 python-triton 修订 2 已产出 3.9.0-2.1.nor。OBS 的 lit 测试发现 301 项，按 Conversion/TritonToLinalg/ 筛选执行 55 项，50 项通过、5 项按预期失败。新 RPM 的 CPU JIT 和 AMD 离线编译仍待实测。x86_64 成功 38/41，Torch 两个风味和 llama.cpp ROCm 正在编译。
+- riscv64 成功 22/39，9 项编译中，8 项等待依赖。Triton 的 LLVM 构建日志记录到第 3554/5911 步。独立沙盒中 9 个依赖包通过验签，两个 Buddy 包和 Python 3.15.2 主包、库、开发包的头摘要均与构建依赖清单一致。NumPy 和三个现编扩展可运行，Buddy 的 opt、llc 已生成 RISC-V 对象。仅测试环境使用 numactl 4.15，构建清单为 4.17。沙盒未混入旧 Torch 或 Triton。
+- riscv64 的 rocRAND 7.14.1-4.2 与 hipRAND 7.14.1-6.1 已通过运行库加载、CMake 链接和版本查询。无 GPU 时，主机生成器仍调用 HIP，随机数生成和销毁未通过。另发现独立包含 rocrand.hpp 时，rocrand_mtgp32.h 使用的 printf 缺少声明，正在验证修复。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `check-034021/result.xml`、`check-034021/x86-triton-check.log`、`check-034021/rv-triton-headers.json`、`triton-rv-env/RESULT.md` 和 `rv-rand/RESULT.md`。
+
 ## 2026-12-13 03:32 CST Torch ROCm 通过 hipFile 配置检查
 
 - x86_64 的 Torch ROCm 修订 5 在 OBS 中识别了 Clang 23.1.5、ROCm 7.14.1、hipFile 0.3.0 和 RCCL 2.30.4。CMake 汇总中 USE_ROCM、USE_CUFILE、USE_NCCL 和 USE_SYSTEM_NCCL 均为 ON。配置和生成已完成，日志记录到第 677/2592 个构建步骤。仍需新 RPM 验证 GDS 和 RCCL 的实际链接与 Python 接口。
