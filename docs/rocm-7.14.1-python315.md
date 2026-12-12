@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 04:49 CST llama.cpp 修订 6 完成 x86_64 快速验证
+
+- CPU 和 ROCm 两个版本的主包及开发包共 4 个 RPM 通过验签，DISTURL 均指向修订 6 的源码摘要 `82956349123b3d73b93f136da44df3a8`。两个主包均独立保留 LICENSE、LICENSE-cpp-httplib 和 LICENSE-jsonhpp。文件清单和解包内容的 SHA256 均与源码相符，两份构建日志均无文件重复告警。
+- CPU 版通过所选 55 项 CTest，ROCm 版通过所选 54 项。两个版本均通过 openRuyi 默认路径下的 CMake 与 pkg-config 消费测试。四次小模型 CPU 推理的输出与修订 5 逐字节一致。ROCm 版在补齐隔离测试环境中的 rocSOLVER 链接后，确认 HIP 插件已加载并开始初始化，因无设备回落至 CPU。尚未测试 GPU 推理。
+- riscv64 的 rocFFT 7.14.1-8.1 已构建，hipFFT 正在编译。x86_64 成功 39/41，剩两个 Torch 目标正在构建。riscv64 成功 23/39，9 项构建中，7 项等依赖，两个 Lt 继续暂停。04:46 公开仓库签名验证通过，两架构索引仍为 11 月 14 日版本。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `llama-rev6-x86/RESULT.md`、`check-044902/llama-rev6.json`、`check-044902/result.xml`、`check-044509/rocfft/_history.xml` 和 `pub-index-044615/summary.json`。
+
 ## 2026-12-13 04:30 CST rocRAND 修订 5 双架构通过主机端检查
 
 - x86_64 和 riscv64 的 rocRAND 7.14.1-5.1 对应同一源码摘要 `720fb954fcc7ff6c5dea08e16da8aa39`，4 个目标 RPM 与 19 个配套 RPM 均通过隔离验签。两个架构均可独立包含 rocrand.hpp 和 rocrand.h。使用设备头 rocrand_kernel.h 时仍须先包含 hip/hip_runtime.h。
