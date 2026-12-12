@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 03:45 CST Triton x86_64 快速验证通过，rocRAND 双架构重建
+
+- x86_64 的 python-triton 3.9.0-2.1.nor 已通过隔离验签。Python 3.15.2 实际装载本轮 RPM，CPU JIT 的掩码向量加法、矩阵乘法和正弦与 NumPy 参考值一致。离线编译生成 4864 字节的 gfx1100 HSACO，AMD 插桩和 NVPTX 检查通过。未执行 GPU 内核。首测使用 Buddy 0.1.4-3.1.nor，待用构建环境的 0.1.4-7.3.or 复核。
+- RISC-V 下 rocRAND 修订 4 与 hipRAND 修订 6 的 Philox 头文件算法分别通过 5306 和 726 项检查。补齐 gtest 后 test_hiprand_linkage 通过。无设备环境下仍无法通过动态库的主机生成器测试。
+- 双架构的主机 C++ 编译器均能复现独立包含 rocrand.hpp 时 printf 未声明。提交 `f957e5a` 仅在 rocrand_mtgp32.h 增加 stdio.h。发布前缩减了补丁的空行上下文，重跑本地门禁并核对解包后的头文件与双架构通过测试的版本逐字节一致。设备 API 按上游示例先包含 hip/hip_runtime.h。两架构的构建日志均确认使用 OBS 修订 5，源码摘要 `720fb954fcc7ff6c5dea08e16da8aa39`，待实物复测。
+- 因 rocRAND 重建，x86_64 当前成功 37/41，4 项构建中。riscv64 成功 21/39，10 项构建中、8 项等待依赖，两个 Lt 继续暂停。03:43 两架构的公开仓库签名和索引摘要校验通过，索引仍为 11 月 14 日版本，未列出新版 Triton 或 MIOpen 开发包。
+- 工作区证据见 `tmp/rocm714-py315/` 下的 `triton-x86-rpm/RESULT.md`、`rv-rand-numeric/RESULT.md`、`rand-header-fix/REPORT.md`、`rand-release/`、`check-034501/result.xml` 和 `pub-index-034306/summary.json`。
+
 ## 2026-12-13 03:40 CST Triton 通过 x86_64 构建，RISC-V 测试环境已就绪
 
 - x86_64 的 python-triton 修订 2 已产出 3.9.0-2.1.nor。OBS 的 lit 测试发现 301 项，按 Conversion/TritonToLinalg/ 筛选执行 55 项，50 项通过、5 项按预期失败。新 RPM 的 CPU JIT 和 AMD 离线编译仍待实测。x86_64 成功 38/41，Torch 两个风味和 llama.cpp ROCm 正在编译。
