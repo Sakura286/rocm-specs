@@ -87,9 +87,6 @@ BuildOption(conf):  -DGGML_CPU_ALL_VARIANTS=ON
 %if %{with rocm}
 BuildOption(conf):  -DGGML_HIP=ON
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
-# The HIP compiler probe drops CMAKE_HIP_COMPILER_TARGET. Pass the full
-# host triple in the initial HIP flags so LLVM 23 can bundle device code.
-BuildOption(conf):  -DCMAKE_HIP_FLAGS_INIT=--target=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %endif
 %if %{with vulkan}
@@ -161,6 +158,27 @@ Provides:       llama-cpp-devel = %{version}-%{release}
 %description    devel
 Headers, shared-library links, pkg-config metadata, and CMake package files for
 developing applications against llama.cpp and ggml.
+
+%conf -p
+%if %{with rocm}
+# HIPFLAGS reaches CMake HIP compiler-id detection (FLAGS_INIT does not
+# take precedence over it). The full host triple lets LLVM 23 bundle
+# device code; -no-hip-rt avoids clang's implicit <prefix>/lib lookup
+# for libamdhip64, which hip-lang already links explicitly from lib64.
+# compiler-rt is installed under %{_target_platform} (no -gnu env), so
+# alias it and lib/amdgcn through a build-local resource dir for the
+# --rtlib=compiler-rt ABI probe and device-code linking.
+export _hip_resource_dir="$(%{rocmllvm_bindir}/clang -print-resource-dir)"
+export _hip_resource_farm="%{_builddir}/hip-resource-dir"
+mkdir -p "$_hip_resource_farm/lib"
+ln -sfn "$_hip_resource_dir/include" "$_hip_resource_farm/include"
+ln -sfn "$_hip_resource_dir/lib/amdgcn" "$_hip_resource_farm/lib/amdgcn"
+ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
+    "$_hip_resource_farm/lib/%{_target_platform}"
+ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
+    "$_hip_resource_farm/lib/%{_target_platform}-gnu"
+export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu -no-hip-rt -resource-dir=$_hip_resource_farm $HIPFLAGS"
+%endif
 
 %check -a
 # Smoke-test the newly built CLI
