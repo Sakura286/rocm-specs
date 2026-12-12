@@ -1,5 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 07:35 CST RISC-V rocBLAS 成功与 Torch 安装方案
+
+- riscv64 已成功 31/39。rocBLAS 修订 8 的构建环境含 Python 3.15.2、Joblib 1.6.0、Tensile 7.14.1 和 Clang 23.1.5。主包和开发包 7.14.1-8.1 均已验签。七个下游目标均已解析到新版运行库。rocSOLVER、hipSPARSE、MIOpen 已进入调度队列，hipBLAS 和 hipSOLVER 等待 rocSOLVER。llama.cpp 和 Torch 的 ROCm 风味仍等依赖。Torch CPU 编译到 1697/1947。两个 Lt 继续暂停。
+- x86_64 快速验证已有 40/41 构建成功。Torch ROCm 修订 5 编译到 1575/2592。保留在途构建，安装修复仍在本地，尚未触发新修订。RISC-V Torch ROCm 的预解析中 numactl 已从 4.17.or 更新到 4.18.or，两版分开保存，取件时应按实际构建环境核对。
+- 本地方案采用独立的 `-inductor-devel`，主包与头文件包双向锁定同架构同版本。默认安装将增加 C++ 编译器和 Python 开发头。完整 CMake 依赖由 `-devel` 引入。此功能分包与通用规范中头文件归入同名 `-devel` 的字面要求有差异，向上游提交时需说明并评审。
+- 使用修订 5 的实际头文件和模拟 RPM 在隔离环境中执行 DNF5 事务，120 项断言符合预期。升级和降级后 9,265 个头文件均只有一个归属。切换风味并保留开发接口可在同一条 `dnf5 install --allowerasing` 命令中指定新主包和新开发包。如需测试包也应一并指定。仅交换主包会移除原开发包和测试包。缺少 SLEEF 时，新装和升级均被拒绝，旧版安装状态不变。
+- x86_64 修订 5 主包叠加同版头文件，使用构建时的 SLEEF 3.9.0-2.43.or。逐点计算、归约和 sin、cos、exp 三组尾块结果均符合容差，图中断为零。有 sleef.h 时选择 AVX512-VNNI，生成核通过已载入的 libsleef 解析三个向量函数。无该头时回退到标量。保留仅 x86_64 的 `pkgconfig(sleef)` 依赖。以上仍须用新四包实物复验。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `check-073456/`、`torch-header-lock/`、`torch-dnf-final/work/final2/logs/summary.txt`、`torch-sleef-exact/` 和 `torch-check-install/20261213-072750/`。
+
 ## 2026-12-13 07:18 CST Torch ROCm 换机复核与安装风险
 
 - x86_64 已成功 40/41。Torch ROCm 在 06:07:53 换机后仍构建修订 5，展开源码、构建参数和日志头中的摘要均为 `7210e90f662bb08a15a9ac5bba363fb1`。Clang 23.1.5 的 HIP 编译器及 ABI 探测通过，检测到 hipFile 0.3.0、AMD SMI 26.5.0.99999 和 RCCL 2.30.4。USE_CUFILE、USE_NCCL、USE_SYSTEM_NCCL 均为 ON。07:16 快照已编译到 HIP 对象 1538/2592。
