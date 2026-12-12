@@ -34,6 +34,9 @@ for dt in (torch.complex64, torch.complex128):
     torch.testing.assert_close(torch.vdot(a, b), (a.conj() * b).sum(), rtol=1e-4, atol=1e-5)
 
 if getattr(torch.version, "hip", None):
+    from torch.cuda import gds
+
+    assert gds.is_available(), "ROCm torch must include hipFile support"
     assert torch.distributed.is_available()
     assert torch.distributed.is_nccl_available(), (
         "ROCm torch must ship ProcessGroupNCCL (USE_NCCL=ON, system RCCL)"

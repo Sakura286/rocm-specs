@@ -3,8 +3,8 @@ From: CHEN Xuan <chenxuan@iscas.ac.cn>
 Date: Fri, 28 Aug 2026 11:57:27 +0800
 Subject: [PATCH] riscv: gate RVV kernel on vector target
 
-__riscv_v_intrinsic denotes RVV intrinsic API availability and is defined
-even when the selected target does not enable V.
+__riscv_v_intrinsic indicates RVV intrinsic API availability and is defined
+even when the selected target(rva20) does not enable V.
 
 ---
  aten/src/ATen/native/Convolution.cpp             | 2 +-

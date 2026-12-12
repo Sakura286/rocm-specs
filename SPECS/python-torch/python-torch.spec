@@ -3,7 +3,7 @@
 # SPDX-FileContributor: CHEN Xuan <chenxuan@iscas.ac.cn>
 #
 # SPDX-License-Identifier: MulanPSL-2.0
-#
+
 # Originally extracted from Fedora Project
 # Authors: The Fedora Project Contributors
 
@@ -11,6 +11,11 @@
 
 # PyTorch upstream use clang as default toolchain
 %global toolchain clang
+# ROCm 10.2 is built with LLVM 24. Pin the host compiler to the matching
+# versioned clang instead of the distribution's unversioned default (LLVM 23),
+# so the host and HIP compilers agree.
+%global llvm_maj_ver 24
+%global toolchain_major_version %{llvm_maj_ver}
 
 %global miniz_version 3.0.2
 
@@ -24,7 +29,7 @@
 %bcond rocm 0
 %endif
 
-# MPI process group is optional. RCCL multi-node bootstraps via torchrun/TCPStore.
+# For testing distributed+rccl etc.
 # TODO: openmpi not included in openRuyi
 %bcond mpi 0
 
@@ -55,17 +60,17 @@ Name:           python-%{srcname}-rocm
 %else
 Name:           python-%{srcname}
 %endif
-Version:        2.13.0
+Version:        2.15.0
 Release:        %autorelease
 Summary:        PyTorch AI/ML framework
-# From pyproject.toml
-License:        Apache-2.0 AND (Apache-2.0 WITH LLVM-exception) AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT
+# From pyproject.toml; ISC is from bundled TensorPipe.
+License:        Apache-2.0 AND (Apache-2.0 WITH LLVM-exception) AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT
 URL:            https://pytorch.org/
 VCS:            git:https://github.com/pytorch/pytorch.git
 # The PyPI package is wheels-only(binary package)
 # The GitHub tag archive excludes submodules
 # The official release asset includes the third_party C++ sources needed for a distro source build
-#!RemoteAsset:  sha256:66614a19060f69cfd63cd0295f65a1241bd15df2fa65c60ae51066c11c2ce812
+#!RemoteAsset:  sha256:d0688c9feb1139c6304675c41f4c5fbb8e5b084f19a83d9f95ddcb10ced9e3e7
 Source0:        https://github.com/pytorch/pytorch/releases/download/v%{version}/pytorch-v%{version}.tar.gz
 # Functional smoke test for the just-built torch, run by the check phase.
 Source1:        pytorch-smoke-test.py
@@ -81,8 +86,8 @@ BuildOption(check):  -e 'torch.lib.lib*'
 BuildOption(check):  -e 'torchgen.static_runtime.gen_static_runtime_ops'
 BuildOption(check):  -e 'torch.utils.tensorboard*'
 
-BuildRequires:  clang
-BuildRequires:  clang-tools-extra
+BuildRequires:  clang(major) = %{llvm_maj_ver}
+BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(concurrentqueue)
 BuildRequires:  cmake(fmt)
@@ -91,15 +96,16 @@ BuildRequires:  cmake(ONNX)
 BuildRequires:  cmake(onnxruntime)
 BuildRequires:  cmake(sleef)
 BuildRequires:  cmake(zlib)
-BuildRequires:  compiler-rt
+BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  cpuinfo
 BuildRequires:  eigen3
 BuildRequires:  foxi-devel
 BuildRequires:  fp16-devel
 BuildRequires:  fxdiv-devel
-BuildRequires:  libomp-devel
+BuildRequires:  libomp-devel(major) = %{llvm_maj_ver}
 BuildRequires:  libstdc++-devel
-BuildRequires:  lld
+BuildRequires:  lld(major) = %{llvm_maj_ver}
+BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
 BuildRequires:  pkgconfig(nlohmann_json)
 BuildRequires:  pkgconfig(numa)
@@ -120,7 +126,9 @@ BuildRequires:  python3dist(packaging)
 BuildRequires:  python3dist(pip)
 BuildRequires:  python3dist(pybind11)
 BuildRequires:  python3dist(pyyaml)
+BuildRequires:  python3dist(scikit-build-core)
 BuildRequires:  python3dist(setuptools)
+BuildRequires:  python3dist(six)
 BuildRequires:  python3dist(sympy)
 BuildRequires:  python3dist(typing-extensions)
 
@@ -151,7 +159,9 @@ BuildRequires:  cmake(hipblas)
 BuildRequires:  cmake(hipblaslt)
 BuildRequires:  cmake(hipcub)
 BuildRequires:  cmake(hipfft)
+BuildRequires:  cmake(hipfile)
 BuildRequires:  cmake(hiprand)
+BuildRequires:  cmake(hiprtc)
 BuildRequires:  cmake(hipsparse)
 BuildRequires:  cmake(hipsparselt)
 BuildRequires:  cmake(hipsolver)
@@ -161,7 +171,6 @@ BuildRequires:  cmake(rccl)
 BuildRequires:  cmake(rocblas)
 BuildRequires:  cmake(rocfft)
 BuildRequires:  cmake(rocm-core)
-BuildRequires:  cmake(rocm_smi)
 BuildRequires:  cmake(rocprim)
 BuildRequires:  cmake(rocrand)
 BuildRequires:  cmake(rocsolver)
@@ -172,7 +181,7 @@ BuildRequires:  rocm-llvm-macros
 BuildRequires:  roctracer-devel
 %endif
 
-Requires:       libomp
+Requires:       libomp(major) = %{llvm_maj_ver}
 Requires:       python3dist(dill)
 Requires:       python3dist(pyyaml)
 %if %{with rocm}
@@ -195,6 +204,10 @@ Conflicts:      python-%{srcname}-rocm
 Summary:        Development files for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       cmake(concurrentqueue)
+%if %{with rocm}
+# Caffe2Config includes LoadHIP when downstream projects find Torch.
+Requires:       cmake(hipfile)
+%endif
 
 %description devel
 Headers and CMake metadata for building C++ and HIP extensions against the
@@ -211,37 +224,30 @@ validation of %{name}. This is not the complete upstream Python test suite.
 %endif
 
 %patchlist
-# Clang fails on a -Wc2y-extensions diagnostic from benchmark's __COUNTER__ preprocessor check.
+# Clang fails on a -Wc2y-extensions diagnostic from benchmark's
+# __COUNTER__ preprocessor check.
 1000-benchmark-silence-c2y-counter-warning.patch
-# Add gfx1100/gfx1101/gfx1151 to getHipblasltPreferredArchs()
-# On gfx1100 rocBLAS fp16 GEMM has no Tensile solution for some shapes and fails with
-# HIPBLAS_STATUS_INTERNAL_ERROR; default to hipBLASLt there
-# https://github.com/pytorch/pytorch/commit/10a5f2ff7c90d8c84938b0e789ab2f4145f90b5d
-1001-default-to-hipblaslt-on-gfx110x.patch
 # In pytorch-smoke-test.py, torch.dot()/torch.vdot() on complex tensors return 0
 # because ATen's BLAS ABI probe misdetects OpenBLAS's cblas_*dot*_sub interface
 # force the CBLAS complex-dot path
 # There is similar solution in downstream:
 # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/180
-# https://github.com/conda-forge/pytorch-cpu-feedstock/blob/main/recipe/patches/0004-Use-BLAS_USE_CBLAS_DOT-for-OpenBLAS-builds.patch
 2001-force-cblas-complex-dot-for-openblas.patch
 2002-use-system-googletest.patch
 2003-use-system-fmt.patch
-2004-use-system-pyproject-build-dependencies.patch
-2005-use-system-cmake-dependencies.patch
+2004-use-system-cmake-dependencies.patch
 # Remove git submodule checks
-2006-skip-unused-submodule-prebuild-checks.patch
-# Workaround for system llvm22 AMDGPU codegen bug
-# Should Drop this if llvm 23.1.0 enabled
-2007-loss-hip-O0-workaround-llvm22-codegen.patch
-# Adapt shared CUDA/HIP declarations to the ROCm 7.2 clang ABI.
-2008-fix-rocm-compatibility.patch
+2005-skip-unused-submodule-prebuild-checks.patch
+# Adapt shared CUDA/HIP declarations to the clang HIP frontend ABI.
+2007-fix-rocm-compatibility.patch
 # Skip try-run phase of cmake for bundled 'benchmark'
-2009-skip-benchmark-try-run.patch
+2008-skip-benchmark-try-run.patch
 # Install the GLOO test
-2010-install-cpu-gloo-test.patch
+2009-install-cpu-gloo-test.patch
 # Avoid compiling and dispatching RVV code for the rva20 baseline.
-2011-gate-rvv-depthwise-kernel-on-vector-target.patch
+2010-gate-rvv-kernel-on-vector-target.patch
+# Drop license-files entries for unbundled third_party dirs removed in %prep
+2011-prune-unbundled-license-files.patch
 
 %description
 PyTorch is a Python package that provides two high-level features:
@@ -323,7 +329,7 @@ mv gloo third_party
 # bare names the test CMakeLists link against.
 mv benchmark third_party
 
-# Benchmark configuration is applied by patch 2009.
+# Benchmark configuration is applied by patch 2008.
 %endif
 
 # Fake out pocketfft, and system header will be used
@@ -349,27 +355,37 @@ export PYTORCH_BUILD_NUMBER=1
 export PYTORCH_BUILD_VERSION=%{version}
 export PYTORCH_BUILD_NUMBER=1
 # Control the number of jobs
-# The build can fail if too many threads exceed the physical memory
-# Run at least one thread, more if CPU & memory resources are available.
-COMPILE_JOBS=`nproc`
-if [ ${COMPILE_JOBS}x = x ]; then
-    COMPILE_JOBS=1
-fi
-# Take into account memory usage per core, do not thrash real memory
-# TraceType/VariableType files can consume 4GB+ per compilation unit
-# Use a more conservative estimate: 4GB per job for safety
+# The build can fail if too many threads exceed the available memory.
+COMPILE_JOBS=$(nproc 2>/dev/null || echo 1)
+# TraceType/VariableType files can consume 4GB+ per compilation unit.
 BUILD_MEM=4
-MEM_KB=0
-MEM_KB=`cat /proc/meminfo | grep MemTotal | awk '{ print $2 }'`
-MEM_MB=`eval "expr ${MEM_KB} / 1024"`
-MEM_GB=`eval "expr ${MEM_MB} / 1024"`
-COMPILE_JOBS_MEM=`eval "expr 1 + ${MEM_GB} / ${BUILD_MEM}"`
+MEM_KB=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
+# In a container /proc/meminfo may expose the whole host. Prefer a smaller
+# cgroup memory limit (bytes) so low-memory riscv64 workers are not
+# overcommitted.
+for limit in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes; do
+    [ -r "$limit" ] || continue
+    limit_bytes=$(cat "$limit")
+    case "$limit_bytes" in
+        ''|*[!0-9]*) continue ;;
+    esac
+    limit_kb=$((limit_bytes / 1024))
+    if [ "$limit_kb" -gt 0 ] && [ "$limit_kb" -lt "$MEM_KB" ]; then
+        MEM_KB=$limit_kb
+    fi
+done
+MEM_GB=$((MEM_KB / 1024 / 1024))
+# Reserve 2 GiB for the linker and the rest of the build tooling.
+if [ "$MEM_GB" -gt 2 ]; then
+    COMPILE_JOBS_MEM=$(( (MEM_GB - 2) / BUILD_MEM ))
+else
+    COMPILE_JOBS_MEM=1
+fi
+if [ "$COMPILE_JOBS_MEM" -lt 1 ]; then
+    COMPILE_JOBS_MEM=1
+fi
 if [ "$COMPILE_JOBS_MEM" -lt "$COMPILE_JOBS" ]; then
     COMPILE_JOBS=$COMPILE_JOBS_MEM
-fi
-# Ensure at least 2 jobs to avoid single-threading the large files
-if [ "$COMPILE_JOBS" -lt 2 ]; then
-    COMPILE_JOBS=2
 fi
 export MAX_JOBS=$COMPILE_JOBS
 
@@ -457,9 +473,10 @@ export ROCM_PATH=`hipconfig -R`
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 
-# The system clang does not auto-detect the rocm-device-libs bitcode
-# Without HIPFLAGS configure fails with "cannot find ROCm device library".
-export HIPFLAGS="--rocm-device-lib-path=$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
+# System clang cannot auto-detect rocm-device-libs bitcode;
+# set both HIP_DEVICE_LIB_PATH and HIPFLAGS so compiler detection and CMake builds can find it.
+export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
+export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 
 export CMAKE_NO_SYSTEM_FROM_IMPORTED=ON
 %endif
@@ -483,7 +500,8 @@ export ROCM_PATH=`hipconfig -R`
 # pytorch uses clang, not hipcc
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
-export HIPFLAGS="--rocm-device-lib-path=$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
+export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
+export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
 %endif
 
 %install -a
@@ -518,6 +536,7 @@ PYTHONDONTWRITEBYTECODE=1 \
 
 %files -f %{pyproject_files}
 %doc README.md NOTICE
+%{_bindir}/torchfrtrace
 %{_bindir}/torchrun
 
 %files devel
