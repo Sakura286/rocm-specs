@@ -1,0 +1,24 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] hipify: locate the system Clang resource directory on Linux
+
+The openRuyi clang-libs package provides lib/clang/<major> below
+the installation prefix. HIPIFY does not ship a second copy of those
+headers. Use the distribution path when no valid explicit resource
+directory was given.
+
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -157,13 +157,7 @@
+   }
+   // 2. Check for ROCm LLVM
+   if (!bExist) {
+-#if defined(_WIN32)
+-    // HIP SDK for Windows
+     clang_res_path = hipify_parent_path + "/../lib/clang/" + clang_ver;
+-#else
+-    // ROCm Linux
+-    clang_res_path = hipify_parent_path + "/../lib/llvm/lib/clang/" + clang_ver;
+-#endif
+     clang_inc_path = clang_res_path + "/" + include_dir;
+     bExist = checkLLVM(clang_inc_path);
+   }

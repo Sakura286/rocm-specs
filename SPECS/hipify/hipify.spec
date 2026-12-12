@@ -23,6 +23,10 @@ BuildSystem:    cmake
 
 # Use the distribution LLVM layout.
 Patch0:         0001-prepare-hipify-cmake.patch
+# Link the Clang shared library without importing unused static targets.
+Patch1:         0002-use-clang-cpp-without-clang-package.patch
+# Use the resource headers supplied by clang-libs.
+Patch2:         0003-find-distribution-clang-resources.patch
 
 BuildOption(prep):  -n HIPIFY-6acec7751d2b2bfe162dba9efdcf7c16efb27bd8
 
@@ -33,7 +37,6 @@ BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
 BuildRequires:  chrpath
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
-BuildRequires:  clang-static(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra-devel
 BuildRequires:  cmake
