@@ -14,6 +14,7 @@ License:        BSD-3-Clause
 URL:            https://github.com/joblib/joblib
 #!RemoteAsset:  sha256:2ccc96785b12046c08fd6d55839c12857831b54a3c1673ffadd2f04bfc4eda03
 Source0:        https://files.pythonhosted.org/packages/source/j/%{srcname}/%{srcname}-%{version}.tar.gz
+Patch2000:      2000-find-notebook-cache-in-dotted-build-paths.patch
 BuildArch:      noarch
 BuildSystem:    pyproject
 
