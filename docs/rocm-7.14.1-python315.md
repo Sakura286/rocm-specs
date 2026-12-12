@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 02:16 CST 三个修复包的 x86_64 构建成功
+
+- 已核实 rocm-llvm 7.14.1-12.1、rocr-runtime 7.14.1-6.1、hipify 7.14.1-3.1 的历史记录和实际构建环境。三者的源码摘要与新修订一致，都未安装 clang23-static。rocr-runtime 还去掉了 llvm23-static。新 RPM 的签名与功能检查仍在进行。riscv64 的 rocm-llvm 正在构建，另外两个包等待它的产物。
+- x86_64 的 llama-cpp:rocm 在 CMake 的 HIP 编译器探测中失败。配置时有 CMAKE_HIP_COMPILER_TARGET，testHIPCompiler.hip 的实际编译命令未带目标参数，clang-offload-bundler 拒绝主机三元组。CPU 版在两个架构继续构建。
+- Torch 验收脚本增加了 ROCm 7.14.1、HIP 7.14.60850 及实际映射库路径的核对。两种隔离模式均通过历史 CPU 样本的 17 项检查，同时识别出旧 ROCm 样本的两项 HIP 不匹配及三项 RCCL 缺失。主线 Torch 与 Triton 的新 RPM 尚未验收。
+- 工作区证据目录为 `tmp/rocm714-py315/` 下的 `toolchain-check/actual-021540/`、`toolchain-check/actual-021611/`、`toolchain-check/state-021636/`、`llama-failure/_log` 和 `torch-smoke/RESULT.md`。
+
 ## 2026-12-13 02:10 CST 三个包已移除 clang23-static
 
 riscv64 上 rocm-llvm 两次、rocr-runtime 两次、hipify 一次在初始化构建根时解包 clang23-static 失败。报错涉及 libclangCodeGen.a 或 libclangDaemon.a，具体文件系统原因未确定。三个修复均已推送，已核对展开源码、原始归档和双架构构建依赖。未增加调度约束。
