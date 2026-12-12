@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 04:30 CST rocRAND 修订 5 双架构通过主机端检查
+
+- x86_64 和 riscv64 的 rocRAND 7.14.1-5.1 对应同一源码摘要 `720fb954fcc7ff6c5dea08e16da8aa39`，4 个目标 RPM 与 19 个配套 RPM 均通过隔离验签。两个架构均可独立包含 rocrand.hpp 和 rocrand.h。使用设备头 rocrand_kernel.h 时仍须先包含 hip/hip_runtime.h。
+- 每个架构分别通过 rocRAND 的 5306 项和 hipRAND 的 726 项 Philox 数值检查，版本 API 返回 400500，hipRAND 链接测试通过。x86_64 的首个版本探针缺少私有 HIP 库的链接搜索路径，加入 -rpath-link 后独立重编并确认装载新库。riscv64 在本机沙盒中测试。未覆盖依赖 GPU 的高层生成与销毁。
+- riscv64 的 MIOpen 和 Torch ROCm 预解析均选中 rocRAND 及开发包 5.1.nor。MIOpen 等待项已缩减为 rocBLAS 及开发包。OBS 中 x86_64 成功 38/41，3 项构建中。riscv64 成功 22/39，9 项构建中，8 项等待依赖，另有两个 Lt 暂停。
+- 证据见工作区 `tmp/rocm714-py315/rand-rev5-test/RESULT.md` 和 `tmp/rocm714-py315/check-043025/` 中的 verify-rand.log、ldd-rand.txt、miopen.xml、python-torch:rocm.xml 和 result.xml。
+
 ## 2026-12-13 04:15 CST llama.cpp 修订 5 的开发包与 RVV 补测
 
 - x86_64 在隔离的 openRuyi 用户空间中使用 GCC 16、CMake 4.4.5 和 pkgconf 3.0.11。清除额外路径设置后，CPU 与 ROCm 两种开发包都能从默认目录找到 llama 和 ggml，使用 CMake 和 pkg-config 编译的消费者也都能加载模型。此前宿主编译器下需要指定库目录，目标工具链下无需修改配方。
