@@ -1,4 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
+## 2026-12-13 02:53 CST 原有 35 包在 x86_64 构建成功，更新两个 HIP 配方
+
+- x86_64 的 hipSPARSELt 修订 9 使用 Python 3.15.2、Joblib 1.6.0 和 psutil 7.2.2。两个 RPM 均通过验签，CMake 消费者查得版本 0.2.9。LLVM 23 核对 gfx942、gfx950 各 1 个内核 ELF、64 个 Tensile 包，目标与目录一致，另各 66 个元数据文件均能解压。此包的 GPU 目标沿用其原有配方。
+- llama.cpp 提交 `217783c` 对应修订 5，源码摘要 `abd4f01391d2d548fa565ce32678581e`。HIPFLAGS 保留完整主机目标，关闭 Clang 从 lib 目录隐式查找 HIP 运行库的行为，交由 hip-lang 显式链接 lib64 中的库。移走测试环境的 compiler-rt 别名后，真实 Clang 识别成功但 ABI 链接失败。配方改在构建目录提供目标别名，四架构 acc.cu 编译与最小共享库链接均通过本地测试。OBS 已识别 Clang 23.1.5 并通过 ABI 探测。
+- Torch 修订 3 的 x86_64 ROCm 构建实际报错为找不到设备库，日志中路径缺少 lib 目录。提交 `4c40747` 对应修订 4，源码摘要 `6248b7085efd87d5f038aab46bc45e57`。修正设备库目录，用编译对象识别 HIP 编译器并保留 ABI 链接，使用同类构建目录别名。两种架构的 CPU 展开保持一致，ROCm 继续启用系统 RCCL。
+- 两个新修订及 Triton 的双架构 10 个目标均通过展开源码与构建依赖复核，无新增约束。02:52:42 快照中，x86_64 成功 35 项，另 5 项均在构建，包含因同源变更重新构建的 CPU 风味。riscv64 成功 20 项、构建中 9 项、等待依赖 9 项。暂停的两个 Lt 包仍有 4 个历史 RPM 可供依赖解析，签名、预解析 hdrmd5 和公开索引 SHA-256 一致，未引入 Python 依赖。
+- RV64 沙盒中，HIPIFY 修订 4 的默认、显式路径和 Perl 转换结果与 x86_64 一致。补齐依赖后，rocminfo 报告无设备，rocprofiler-register、stinkytofu 和 rocm-smi 消费者均能运行。另验证了 origami 数值缩放和排序、roctracer 4.1 的范围嵌套、hipblas-common 的 C/C++ 头文件及 CMake 接口。未验证 GPU 计算或真实追踪。
+- 证据位于工作区 `tmp/rocm714-py315/` 下的 `base-watch6/RESULT.md`、`x86-sparselt-targets/elf.tsv`、`llama-hip-final/REPORT.md`、`torch-hip-final/REPORT.md`、`torch-release/REVIEW.md`、`frameworks/states/20261213-025242/`、`frameworks/probes/20261213-025338/`、`rv-lt-deps/RESULT.md`、`hipify-rv-rev4/RESULT.md`、`rv-tools-retest/RESULT.md` 和 `rv-companion/RESULT.md`。
 ## 2026-12-13 02:42 CST llama.cpp CPU 推理及 RISC-V 工具链验证
 
 - x86_64 快速验证使用 llama-cpp 1.1.1-4.1 真实 CPU RPM。修订 4 的源码摘要为 `2499dfaed89d52fffc03cf1f945288bd`，提交 `1e933fb`。验签通过。隔离加载包内的 libllama、ggml 和 CPU 后端，用本地生成的未训练 GGUF 连续推理两次，均完成 6 个提示词元和 15 次解码，输出 SHA-256 均为 `02b423bd5675a2e9a5542a5e516664a341c741b8627e20683b38529b2960e5b0`。llama-cli 对照通过。尚未验证 ROCm 后端或模型质量。
