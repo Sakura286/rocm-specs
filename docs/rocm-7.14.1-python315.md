@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 06:47 CST RISC-V Triton 构建成功，Torch 安装问题本地复测
+
+- riscv64 已成功 30/39，Triton 修订 2 的构建历史、环境和源码均为 `201f18067044d910972805b311ce1bb3`，Git 提交 `64d4070`。构建测试 50 项通过、5 项预期失败、246 项排除。构建所用 Buddy 0.1.4-7.1 和 Python 3.15.2 的包摘要与沙盒预备件一致。Triton 实物的签名和 JIT 运行另行核实。Torch CPU 和 rocBLAS 仍在构建，另有 7 项等待依赖。x86_64 已成功 40/41，Torch ROCm 在构建。
+- x86_64 主线 Torch CPU 修订 5 与 Triton 共存时，单装 Torch 主包运行 torch.compile 的 Inductor 后端缺少 cpp_prefix.h。仅补同版 torch/include 后，三个长度的逐点计算与归约均与 eager 一致，图中断数为零，产生三个 C++ 共享库。此项与直接调用 Triton 的 JIT 测试分开计。
+- 本地候选以同架构、同版的 -inductor-devel 提供整个头文件树并引入 gcc-c++ 和 Python 开发头。完整 SDK 的 CMake 依赖保留在 -devel。按修订 5 清单模拟重新分配文件，消除了两个重复的目录条目，未丢文件。另将 fmt 的安装接口加到 torch_cpu_library，修订 5 导出配置模拟中的四组 C++ 消费者均通过。ROCm 配置的 8 个场景用历史包预演，仍须以主线 RPM 严格链接复测。
+- 本地通过静态检查、仓库钩子、16 个补丁顺序应用、两风味双架构展开及两风味源码准备。OBS 预解析显示两架构均有 GCC 16.2.0 和 Python 3.15.2 开发文件，四个构建环境的包及摘要与当前主线一致。尚未推送候选，未完成发布或 GPU 验收。
+- 证据见工作区 `tmp/rocm714-py315/` 下的 `check-064719/rv-triton/`、`torch-inductor-headers/`、`torch-fmt-install/`、`torch-config-replay/` 和 `torch-check-install/RESULT.md`。
+
 ## 2026-12-13 06:36 CST RISC-V 默认插件路径与 Torch 开发包依赖
 
 - 在只读 RISC-V 用户态环境中按系统路径放置已验签的 RPM 文件，清空动态库和插件路径提示。llama.cpp CPU 修订 6 两次从 `/usr/lib64/ggml/libggml-cpu.so` 加载后端，离线推理均生成相同的 125 字节，SHA256 与此前一致。带宽工具的两个程序名均从系统插件目录打开 builtin 和 transferbench，内置帮助与 x86_64 相同。RCCL 在本轮 HIP 与 ROCR 运行库上返回版本 23004，AltRsmi 通过 44/44。以上未测硬件带宽或 GPU 计算。
