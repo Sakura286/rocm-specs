@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 01:34 CST Python 依赖恢复，riscv64 rocm-llvm 重试
+
+- riscv64 的 Joblib 与 Tensile 均构建成功，实际构建环境的 srcmd5 与本轮源码一致，Python 为 3.15.2。Tensile 使用 Joblib 1.6.0 和 msgpack 1.2.1。rocBLAS 的 Python 3.14 依赖错误已消失，仍等待 HIP 等上游包。
+- riscv64 rocm-llvm 首次在 `pico-itx-hc040:0` 初始化构建环境时安装 clang23-static 失败，cpio 写入 libclangCodeGen.a 出错，尚未进入编译。未确认具体文件系统原因。01:33:58 仅重试该包，源码和约束未改，OBS 已调度到 `pico-itx-box05:0`。待复核是否越过安装阶段。证据在工作区 `tmp/rocm714-py315/watch/logs/` 与 `tmp/rocm714-py315/llvm-retry/`。
+- x86_64 通过 CMake 消费者与 CTest，版本 API 返回 7.14.1，half 结果为 3.25。hipcc 离线编译生成 gfx1100 设备 ELF，链接来自本轮 RPM 的 HIP 与 HSA 库，ldd -r 未发现未解析符号。复用本地 clang 23.1.5、glibc、GCC 头文件和 CMake，未执行 GPU 程序。详见工作区 `tmp/rocm714-py315/x86-base/RESULT.md`。
+
 ## 2026-12-13 01:24 CST 仅暂停 riscv64 的两个 Lt 包
 
 主线 OBS 项目 `home:Sakura286:ROCm` 中，`hipblaslt` 和 `hipsparselt` 的包级 `_meta` 均设为 `<build><disable arch="riscv64"/></build>`。x86_64 继续跟进全部 35 个包，riscv64 跟进其余 33 个包。两包原有 `_constraints` 保持不变，ROCm10 未改动。
