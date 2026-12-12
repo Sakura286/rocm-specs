@@ -1,4 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
+
+## 2026-12-13 03:02 CST Torch 的 HIP 探测通过，缺少 hipFile
+
+- 02:58:53 的 OBS 快照中，x86_64 成功 35 项、构建中 4 项、失败 1 项。riscv64 成功 20 项、构建中 9 项、等待依赖 9 项，两个 Lt 包继续暂停。此时尚未引入 hipFile。
+- x86_64 的 Torch ROCm 修订 4 已识别 Clang 23.1.5 并通过 HIP ABI 探测。随后在 LoadHIP.cmake 第 369 行因找不到 hipfile 的 CMake 配置停止。PyTorch 2.15 在 Linux 的 ROCm 7.14 及以上要求 hipFile 和 AMD SMI，当前已提供后者。计划使用 rocm-systems 的 therock-7.14.1 发行归档补齐 hipFile，并核实 GDS 编译开关。llama.cpp ROCm 修订 5 已越过原先失败的 acc.cu，编译命令含 -x hip 和四个目标。
+- RISC-V 沙盒实测两种 HIP 编译器识别方法均能通过编译、ABI 探测和混合源码链接。LLVM 23.1.5 能自动找到 GCC 16，加上 --gcc-triple 前后隐式目录完全一致。主线不加此选项。此项仅覆盖最小工程。
+- RISC-V 历史 Lt 库所需的 37 个 HIP 版本化符号均由本轮运行库提供。两库通过 ldd -r 与最小 CMake 消费测试。hipSPARSELt 的完整头文件依赖 hipsparse/hipsparse.h，单独安装开发包时缺少对应依赖声明。Torch 已显式请求 cmake(hipsparse)，两个架构的构建依赖清单都有 hipsparse-devel。待新版 hipSPARSE 产出后补验完整头文件。保留两个 Lt 包的暂停状态。
+- x86_64 MIOpen 修订 9 的运行包验签通过，59 个 Torch 用到的外部接口均能链接。开发包下载中断，已核实头文件和 CMake 文件，仍需核实完整载荷与内核数据库。
+- 证据位于工作区 `tmp/rocm714-py315/` 下的 `frameworks/states/20261213-025853/`、`frameworks/probes/20261213-025844/`、`rv-hip-id/RESULT.md`、`rv-lt-link/RESULT.md`、`x86-miopen/RESULT.md` 和 `hipfile-release/preflight/`。
+
 ## 2026-12-13 02:53 CST 原有 35 包在 x86_64 构建成功，更新两个 HIP 配方
 
 - x86_64 的 hipSPARSELt 修订 9 使用 Python 3.15.2、Joblib 1.6.0 和 psutil 7.2.2。两个 RPM 均通过验签，CMake 消费者查得版本 0.2.9。LLVM 23 核对 gfx942、gfx950 各 1 个内核 ELF、64 个 Tensile 包，目标与目录一致，另各 66 个元数据文件均能解压。此包的 GPU 目标沿用其原有配方。
