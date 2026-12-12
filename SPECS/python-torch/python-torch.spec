@@ -460,10 +460,26 @@ export ROCM_PATH=`hipconfig -R`
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 
-# System clang cannot auto-detect rocm-device-libs bitcode;
-# set both HIP_DEVICE_LIB_PATH and HIPFLAGS so compiler detection and CMake builds can find it.
-export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
-export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+# System clang cannot auto-detect rocm-device-libs bitcode; set both
+# HIP_DEVICE_LIB_PATH and HIPFLAGS so compiler detection and CMake
+# builds can find it under <resource-dir>/lib/amdgcn/bitcode.
+# LLVM 23 HIP bundler requires a full host triple via --target, but
+# compiler-rt is installed under %{_target_platform} (no -gnu env), so
+# alias it through a build-local resource dir. The compile-only HIP
+# compiler-ID probe yields the real Clang ID/version and keeps the
+# ABI probe linking against the aliased builtins.
+export CMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
+export _hip_resource_dir="$(%{rocmllvm_bindir}/clang -print-resource-dir)"
+export _hip_resource_farm="%{_builddir}/hip-resource-dir"
+mkdir -p "$_hip_resource_farm/lib"
+ln -sfn "$_hip_resource_dir/include" "$_hip_resource_farm/include"
+ln -sfn "$_hip_resource_dir/lib/amdgcn" "$_hip_resource_farm/lib/amdgcn"
+ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
+    "$_hip_resource_farm/lib/%{_target_platform}"
+ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
+    "$_hip_resource_farm/lib/%{_target_platform}-gnu"
+export HIP_DEVICE_LIB_PATH="$_hip_resource_farm/lib/amdgcn/bitcode"
+export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH -resource-dir=$_hip_resource_farm"
 
 export CMAKE_NO_SYSTEM_FROM_IMPORTED=ON
 %endif
@@ -487,8 +503,11 @@ export ROCM_PATH=`hipconfig -R`
 # pytorch uses clang, not hipcc
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
-export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
-export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+# Reuse the resource-dir farm created in %build.
+export CMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
+export _hip_resource_farm="%{_builddir}/hip-resource-dir"
+export HIP_DEVICE_LIB_PATH="$_hip_resource_farm/lib/amdgcn/bitcode"
+export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH -resource-dir=$_hip_resource_farm"
 %endif
 
 %install -a
