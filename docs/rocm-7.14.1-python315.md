@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 17:43 CST RISC-V Triton 默认工具发现与 CPU JIT
+
+- 在独立组装的只读 /usr 中，Python 3.15.2 使用主线 Triton 3.9.0-2.1。PATH 只有 /usr/bin，未指定 LLVM、Buddy、编译器或动态库位置。LLVM 工具从 Buddy 私有目录解析，Buddy 和 g++ 由 PATH 找到。补齐 Base 原有的 lp64d 链接后，重新组装并从空缓存运行，259 元素带掩码加法、16×16 矩阵乘法和 131 元素正弦均与 NumPy 参考一致。
+- 独立核签九件 RPM 并核对 4,798 项文件摘要，全部通过。三个 RISC-V 目标文件各自对应一个含相同内核名与 Python 初始化符号的启动库。证据见 tmp/rocm714-py315 下的 triton-rv-default-jit 和 check-174319。
+- 本次使用额外的 NumPy 和 OpenBLAS，没有安装 Torch。默认求解清单未含这两个额外包，无 NumPy 的运行需单独验证。尚未进行真实安装事务、SG2044 或 GPU 测试。OBS 仍有五项构建中，未出现失败项。
+
 ## 2026-12-13 17:24 CST RISC-V Torch ROCm 依赖联载与下游预检
 
 - 六个数学运行库和其他依赖已在同一份独立前缀中联载。31 项动态链接检查通过，同一进程加载的 29 个库都能按映射路径及 SHA256 追溯到相应 RPM。全目录扫描的 94 个标记中，10 个是 GPU 代码对象，83 个 Python 扩展与 LLVMPolly 所需符号分别能在 Python 和 LLVM 库中找到。没有逐个运行这些扩展。
