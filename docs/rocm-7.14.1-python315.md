@@ -1,5 +1,15 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 10:46 CST 修订 5 发布核验与 Torch 安装修订
+
+- x86_64 的 41 个目标均已成功，公开仓库 10:30:14 的签名索引含 90 个二进制 RPM。逐件复算 SHA256 并核对 DISTURL、OBS 源码摘要和签名，90/90 通过。MIOpen 开发包通过公开地址续传，44 个常规文件含 35 个数据库文件均与 RPM 清单一致。此批 Torch 是修订 5。
+- 公开仓依赖解析测试中，主线与 openruyi 两仓能满足 llama.cpp 两个风味的主包和开发包。Torch 与 Triton 需要额外启用 home:misaka00251:python:rebuild 和 home:misaka00251:python 的 amd64 仓库，才有完整的 Python 3.15 依赖。加入后 12 种组合均能求解，未向宿主安装。
+- x86_64 Torch ROCm 修订 5 通过 22 项无设备检查。系统 RCCL 和 hipFile 均实际加载。另有 1,085 个 CPU 测试通过。test_shim 单独启动仍缺库。原始 CMake 配置缺 13 个目标，临时重放安装修复后 16 个目标全部可见，纯 C++ 消费者和两种 HIP 启用顺序通过严格链接。将 rocRAND、elfutils 和 libelf 换为实际构建时的修订后，22 项检查再次全部通过。
+- riscv64 的 39 个启用目标中 32 个已成功。MIOpen、rocSOLVER 和 Torch CPU 在编译，hipBLAS、hipSOLVER、llama.cpp ROCm、Torch ROCm 等待依赖。两个 Lt 继续暂停。公开仓库仍为 11 月 14 日版本，仅 7 个二进制与当前成功产物匹配。尚未完成最终验收。
+- riscv64 Triton 修订 2 的构建历史完成时间为 06:47:12。早期轮询 URL 错误，52 次 404 均不作时间依据。10:30 后取件时的历史、环境、源码及二进制清单均与 06:47 快照逐字相同。实际签名包在 RV64 沙盒内通过加法、矩阵乘法、正弦三项 CPU JIT 数值测试，并生成 4,832 字节 gfx1100 HSACO。清空路径提示后 7 个工具的默认查找与版本调用也通过。未连接 SG2044，未执行 GPU 负载。
+- Torch 的修订 5 在 RISC-V 上于 09:26:16 更换 worker 重新编译，10:35 进度 611/1947。两个 x86_64 风味的修订 5 包与实测证据已保留。将头文件分包、SDK 依赖、CMake 导出和 test_shim 路径合并为一次更新，避免多轮重启。仅向 main 推送 python-torch 四个文件，提交为 a426fb50d24fecbc814946f4bde15bed82c24bb1，GitHub Actions 49057724893 成功。修订 6 的展开源码摘要为 b24ff6b528f56a93157fc2646af70ddd。18 个文件和源码归档、四组构建依赖与预解析均相符。更新后 x86_64 两个风味与 riscv64 CPU 均已进入构建，riscv64 ROCm 仍等依赖。修订 6 的四包实物须单独验收。
+- 证据位于工作区 tmp/rocm714-py315 下的 check-103511、publication-1035-fixed、public-x86-solve、miopen-public-x86、public-x86-extras、torch5-rocm-accept、torch-rocm5-sdk、torch-rocm5-test、torch-rocm5-exact、triton-rv-rpm、triton-rv-default 和 torch6-release 目录。
+
 ## 2026-12-13 07:35 CST RISC-V rocBLAS 成功与 Torch 安装方案
 
 - riscv64 已成功 31/39。rocBLAS 修订 8 的构建环境含 Python 3.15.2、Joblib 1.6.0、Tensile 7.14.1 和 Clang 23.1.5。主包和开发包 7.14.1-8.1 均已验签。七个下游目标均已解析到新版运行库。rocSOLVER、hipSPARSE、MIOpen 已进入调度队列，hipBLAS 和 hipSOLVER 等待 rocSOLVER。llama.cpp 和 Torch 的 ROCm 风味仍等依赖。Torch CPU 编译到 1697/1947。两个 Lt 继续暂停。
