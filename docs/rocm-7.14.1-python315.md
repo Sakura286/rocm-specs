@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 12:10 CST Torch CPU 的签名校验、回滚和卸载
+
+- 在上轮已升级环境的独立副本中，DNF5 开启 RPM 包签名检查，本地仓元数据未签名。7 个实际 RPM 均已独立验签。缺钥时降级被拒，包清单不变。导入已核对的 home 公钥后，`dnf5 downgrade --allowerasing python-torch python-torch-devel python-torch-test` 将修订 6 四包降至修订 5 三包，移除 inductor-devel。按同样三个包名升级时自动补回 inductor-devel。两次头文件清单一致，归属随版本迁移，矩阵乘法和反向传播均通过。
+- `dnf5 remove --no-autoremove python-torch` 移除了四个 Torch 包，保留全部 127 个基础包。主包先于 inductor-devel 移除，留下空的 `site-packages/torch` 目录。Python 3.15.2 将其识别为命名空间包，`import torch` 仍可成功，但没有 `torch.tensor`。在独立副本中仅移除空目录后，`find_spec("torch")` 返回 None。卸载后仍可能误判 Torch 可用，待复核父目录归属。
+- OBS 状态接口已恢复。12:08:45 的快照显示 x86_64 成功 40/41，riscv64 成功 32/39，另有两个 Lt 暂停。暂无失败，RISC-V 最终验收未完成。工作区证据见 tmp/rocm714-py315 下的 torch6-cpu-rollback/work/runs/run1 和 check-120845。
+
 ## 2026-12-13 12:03 CST Torch CPU 安装、升级与开发接口
 
 - x86_64 快速验证中，DNF5 在预置依赖的隔离根内实际安装了 Torch CPU 主包，自动补入同版 `python-torch-inductor-devel`，未安装 CMake 开发包。另一隔离根从 2.15.0-5.1.nor 的主包、开发包及测试包升级到 6.1.nor，自动增加头文件包。新装和升级后分别核对了 14,590 和 14,771 个非目录文件，内容和唯一归属均与 RPM 一致。9,265 个头文件归 inductor-devel，30 个 CMake 文件归 devel。两个环境都通过矩阵乘法和反向传播检查。已装旧版测试包时，升级仓还必须提供匹配的新版测试包。
