@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 12:21 CST Torch 卸载后的目录归属
+
+- 主线本地候选只在两个风味共用的 `%files inductor-devel` 增加 `%dir %{python3_sitearch}/torch`，使主包和头文件包共同管理父目录。未增加卸载脚本。两架构、两风味展开后仅此一行变化，构建依赖与约束不变。SPEC 检查、pre-commit、16 个补丁顺序应用和两风味准备构建均通过。
+- x86_64 上模拟包的 104 项检查通过，目录内有用户文件时会保留。另将修订 6 的已验签头文件包在隔离目录重打，原有 9,511 项文件记录的属主、模式、大小、摘要和标志逐项不变。新增父目录记录，和主包的记录同为 root:root 0755。除父目录外没有重叠。仅该实验件未签名，未向外分发。
+- 使用三件原包及实验头文件包，在离线 DNF5 中分别安装两件套和四件套。两种组合均可运行张量计算，卸载后 `torch/` 消失，Python 3.15.2 的 `find_spec("torch")` 返回 None，127 个基础包均保留。全载荷实验通过 79 项检查。修订 6 的正式包仍有残留问题，新修订需另验。
+- 12:21 的 OBS 快照中 x86_64 成功 40/41，Torch ROCm 正在编译。riscv64 已成功 32/39，Torch CPU、MIOpen 和 rocSOLVER 构建中，四项等待依赖，两个 Lt 继续暂停。为保留当前修订的构建和验收机会，目录修复暂未推送。RISC-V 最终验收未完成。
+- 工作区证据见 tmp/rocm714-py315 下的 torch6-dir-owner/work/run5、torch6-dir-full/work/run2、torch-check-install/dir-owner 和 check-122116。
+
 ## 2026-12-13 12:10 CST Torch CPU 的签名校验、回滚和卸载
 
 - 在上轮已升级环境的独立副本中，DNF5 开启 RPM 包签名检查，本地仓元数据未签名。7 个实际 RPM 均已独立验签。缺钥时降级被拒，包清单不变。导入已核对的 home 公钥后，`dnf5 downgrade --allowerasing python-torch python-torch-devel python-torch-test` 将修订 6 四包降至修订 5 三包，移除 inductor-devel。按同样三个包名升级时自动补回 inductor-devel。两次头文件清单一致，归属随版本迁移，矩阵乘法和反向传播均通过。
