@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 19:56 CST RISC-V llama.cpp ROCm 修订 6
+
+- OBS history 记录 19:41:50 构建完成，CTest 54/54。主包、开发包与八件配套依赖验签通过。RISC-V 沙盒中 CMake 和 pkg-config 消费者均编译链接运行成功。私有前缀与默认 /usr 布局各运行两次 tiny GGUF，四份 125 字节输出均与 CPU 版一致。默认路径能打开并初始化 HIP 插件，随后提示无设备。推理指定 -ngl 0，未验证 GPU 计算。
+- 独立复核两架构插件。各含 144 组未压缩的 Clang bundle，共 576 个 AMDGPU ELF。四个目标各 8,291 个内核条目，逐目标比较内核名和频次，两架构完全一致。不能以此推断机器码等价。
+- 本地 73 件签名 RPM 加公开仓快照的 DNF5 预检通过，ROCm 主包 71 件、开发包 72 件、与 Triton 联合 115 件，均选中 hipBLAS 2.2、rocBLAS 8.1 和 rocSOLVER 8.1。三个系统库的公开版本早于实际构建，尚待纯公开仓与真机验证。证据见 tmp/rocm714-py315 下的 llama-rv-hip6-next、llama6-hip-payload、check-195306。
+
 ## 2026-12-13 19:42 CST Torch 修订 7 的 x86_64 CPU 运行与编译
 
 - Python 冒烟 20/20 通过。Torch 张量与 Triton 3.9.0 同进程运行带掩码加法，长度 259、65、64、1 均正确，尾部 64 项哨兵保持完整。独立运行 Inductor 时使用构建同版 SLEEF 2.43，六例 fullgraph 数值通过。
