@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 22:08 CST Torch ROCm 修订 7 的 x86_64 功能复验
+
+- 主包配同版 inductor-devel，无 Torch SDK 或 test，Python 3.15.2 冒烟 22/22 通过。RCCL、hipFile 与 MIOpen 均实际加载。两架构 MIOpen 均导出 x86_64 Torch 引用的 62 个符号。未执行 GPU 运算。
+- 加入 test 后，37 个程序的 1,085 项 CPU 测试与 test_shim 的 9 项均通过。独立复跑共 1,094 项一致。开发包另测 7 个 CMake 场景，纯 C++ 使用导出的 fmt 链接运行，三个 HIP 工程严格编链生成 gfx1100 产物，缺 hipSPARSELt 的负例按预期拒绝配置。
+- 公开仓按主线、Python rebuild、Python、openruyi 优先级求解，15 个组合全部通过。仅用主线和 openruyi 仍缺 Python 3.15。CPU 主包、带开发包、全四件分别选 117、126、127 件，ROCm 分别选 169、198、199 件。六组去重后 203 件的实物 SHA256 均与已验签仓库索引一致。此项不代表全量安装。
+- 证据见 tmp/rocm714-py315 下的 torch7-rocm-python、torch7-rocm-native、torch7-native-cross、torch7-rocm-sdk、public-x86-solve7 和 check-2207。RISC-V 需独立验收。
+
 ## 2026-12-13 22:05 CST Torch 修订 7 的 x86_64 发布核验
 
 - x86_64 全部 41 个目标构建成功且仓库已发布。92 件非源码包的大小、SHA256、DISTURL、签名与摘要均核实。与 16:19 快照相比仅 Torch 两种风味的八件从 6.1 更新到 7.1。
