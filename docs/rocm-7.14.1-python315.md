@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 12:29 CST x86_64 仓库取包顺序与 ROCm 开发依赖
+
+- 在已验签的四个公开仓快照中，DNF5 同优先级按名称求解时，两个风味的 Torch 均选中 Python 重建仓的 2.15.0-21.2.nor，Triton 也选中该仓的 3.9.0-8.2.nor。仅在该仓排除同名包后，Triton 又选中 openruyi 的 3.9.0-7.1.or。
+- 按 ROCm 主线、Python 重建仓、Python 仓、openruyi 依次设置优先级 10、20、30、40，CPU 和 ROCm 两组联合求解均选中主线 Torch 2.15.0-5.1.nor、Triton 3.9.0-2.1.nor 和 llama.cpp 1.1.1-6.1.nor。仅钉三个包的版本会改变 LLVM 的解析结果。仅做命令级预检，未改系统配置。
+- 用修订 5 实际记录预演 Torch ROCm 修订 6，补入头文件包要求的编译器、Python 和 SLEEF 开发头后，运行组由 146 件增至 168 件。开发组 197 件，包含全部 24 项 CMake 依赖，miopen-devel 仅在开发组。预演未计入独立的 inductor-devel 实包，待新包复核。
+- 本次仅做 x86_64 离线求解。仓库别名、复现命令和逐包来源见工作区 tmp/rocm714-py315/check-122725/solve/RESULT.md。未完成 RISC-V 最终验收。
+
 ## 2026-12-13 12:21 CST Torch 卸载后的目录归属
 
 - 主线本地候选只在两个风味共用的 `%files inductor-devel` 增加 `%dir %{python3_sitearch}/torch`，使主包和头文件包共同管理父目录。未增加卸载脚本。两架构、两风味展开后仅此一行变化，构建依赖与约束不变。SPEC 检查、pre-commit、16 个补丁顺序应用和两风味准备构建均通过。
