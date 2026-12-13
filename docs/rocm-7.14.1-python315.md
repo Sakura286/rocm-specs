@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 11:30 CST Torch 与 Triton 联测及 ATen 使用方式
+
+- x86_64 的 Torch CPU 2.15.0-6.1.nor 主包与同版 inductor-devel 在没有 Torch SDK、测试包或 Triton 的环境下通过 20 项 Python 检查。另在独立环境加入 Triton 3.9.0-2.1.nor 和 Buddy 0.1.4-7.3.or，将 Torch 张量直接传给 Triton CPU 内核。长度 259、65、64、1 的向量加法结果均正确，输出末尾的 64 个保护元素均未被改写。新缓存含两个 x86-64 启动库。此项与 Inductor 的 C++ 代码生成分开计数。
+- C++ 下游按上游文档使用 `find_package(Torch REQUIRED)` 和 `TORCH_LIBRARIES`。实测上游 ATen 安装示例的原始 main.cpp 可链接并输出 3×4 全 1 张量。独立 `ATenConfig.cmake` 还存在空的 `ATEN_LIBRARIES`，仅修复头文件路径后示例仍无法链接。未采用该局部补丁，独立 ATen 入口不计通过。
+- 11:30 的 OBS 快照中 x86_64 成功 40/41，Torch ROCm 正在编译 HIP 对象。riscv64 启用目标成功 32/39，MIOpen、rocSOLVER 和 Torch CPU 正在构建，四个目标仍在等待依赖。两项 Lt 保持暂停。RISC-V 最终验收未完成。
+- 本节证据位于工作区 tmp/rocm714-py315 下的 torch6-cpu-python、torch6-aten-scope、torch6-aten-usage 和 check-113012。
+
 ## 2026-12-13 11:25 CST Torch 修订 6 的 x86_64 CPU 实物验证
 
 - CPU 修订 6 在 11:14:06 完成构建。四个 2.15.0-6.1.nor 二进制包签名和源码摘要均已核实，实际构建环境的 227 项依赖摘要与预解析一致。对比修订 5 的非目录文件，没有路径丢失。9,265 个文件从 devel 迁到 inductor-devel，摘要、权限均不变。最初统计的 9,506 条记录中含 241 个子目录。新增的三项是新子包的许可证与 NOTICE。
