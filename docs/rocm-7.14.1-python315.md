@@ -1,5 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 16:26 CST Torch 双风味公开仓验证和目录修复
+
+- 16:19 的 x86_64 公开快照中，41 项全部成功，92 个非源 RPM 均通过签名、主索引摘要、文件长度和 DISTURL 核对。Torch 两种风味各四件，版本为 2.15.0-6.1.nor。riscv64 已成功 33/39，当前成功目标产生的 66 件二进制中仅 7 件与旧公开索引匹配。验签台账见工作区 tmp/rocm714-py315/check-161906 和 publication-1619。
+- x86_64 Torch ROCm 修订 6 的 292 项实际构建依赖摘要与预解析一致。头文件包承接 9,453 个 include 文件，内容及权限与原开发包一致。仅安装主包与头文件包时，Python 冒烟通过 22 项，按进程映射确认加载 hipFile 和 RCCL。62 个 MIOpen 引用均可在两个架构的实际库中找到。原生 CPU 测试通过 1,085 项，另有 9 项 test_shim 测试在无额外库路径时通过。
+- 七项 CMake 验证符合预期，覆盖普通 C++、启用 HIP 的先后顺序、未指定 ROCM_PATH、缺失 hipSPARSELt 等场景。普通 C++ 能直接链接 fmt 并运行张量计算。Clang 23.1.5 通过 HIP 编译器识别和 ABI 检测，成功离线编译链接 gfx1100。使用包内 CMake 导出参数编译四个 Torch 和 ATen 入口均通过，均未引入 GCC 16 拒绝的低精度向量头。直接包含 hipSPARSELt 完整头的 GCC 限制仍存在。未测 GPU 执行。
+- 新鲜四仓按主线、Python 重建仓、Python 仓、openruyi 的优先级 10、20、30、40 进行 DNF5 预演，15 项全部可解。仅安装主包时 CPU 117 件、ROCm 169 件，加开发包后分别为 126 和 198 件。单用主线和 openruyi 仍不能满足 Python 3.15 相关依赖。详见 torch6-rocm-python、torch6-rocm-native、torch6-rocm-sdk、public-x86-solve6。
+- RISC-V Torch CPU 在 15:33 换机重新开始。考虑到 x86_64 修订 6 已完成存档，RISC-V ROCm 尚未开建，16:21 推送 c3a8ac35082b6ffe82fae9fe1703faea35fe7564，仅为头文件包增加父目录归属。16:24 核实 OBS 修订 7 展开摘要 f0d0e2cf4fd7caa8a8d7aee0a76264eb，18 个配方文件和源码归档相符。四组依赖预解析均未改变，无新增调度限制。复核时三个旧预解析摘要日志被同名覆盖，已按保留的两轮原始 XML 重新比对，见 torch7-release/recheck-prior.log。
+- 16:26 的构建状态仍处于切换期。RISC-V CPU 日志属于修订 6，rocSOLVER 已结束编译，尚待 OBS 确认。后续逐架构、逐风味重新查验修订 7 的真实包、共同目录归属及卸载行为。仍未完成 riscv64 最终验收，未访问 SG2044。
+
 ## 2026-12-13 14:07 CST RISC-V hipSPARSE 和下游依赖
 
 - 从架构级作业历史核实，hipSPARSE 修订 5 的第二次作业于 09:37:14 成功，耗时 758 秒。运行包和开发包均为 7.14.1-5.2.nor.riscv64，验签通过。QEMU 沙盒中，使用本轮 rocBLAS 8.1 和 rocSPARSE 5.1 严格链接成功，矩阵描述符创建和销毁均返回 0。
