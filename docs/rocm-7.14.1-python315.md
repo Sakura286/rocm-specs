@@ -1,5 +1,10 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 17:49 CST RISC-V Triton 无 NumPy 的 CPU JIT
+
+- 去掉 NumPy 和 OpenBLAS，保持 Torch 缺席，改用 Python 标准库提供缓冲与参考值。加法、矩阵乘、正弦三例全部通过，两组尾部哨兵保持不变。两次独立运行中三个内核目标文件和三个启动库的 SHA256 分别完全相同。七件 RPM 独立验签通过，3,470 项文件摘要一致。证据见 tmp/rocm714-py315 下的 triton-rv-stdlib 与 check-174912。
+- 范围为 QEMU 用户态下的 CPU JIT。解释器和内部测试模块仍直接导入 NumPy。手工组装环境使用 numactl 4.15，仓库求解为 4.16，未验证完整 92 包安装事务。x86_64 快速验证仍待两项 Torch 构建，riscv64 最终验收仍待 Torch 双风味和 llama.cpp ROCm 版，尚未使用 SG2044 或 GPU。
+
 ## 2026-12-13 17:43 CST RISC-V Triton 默认工具发现与 CPU JIT
 
 - 在独立组装的只读 /usr 中，Python 3.15.2 使用主线 Triton 3.9.0-2.1。PATH 只有 /usr/bin，未指定 LLVM、Buddy、编译器或动态库位置。LLVM 工具从 Buddy 私有目录解析，Buddy 和 g++ 由 PATH 找到。补齐 Base 原有的 lp64d 链接后，重新组装并从空缓存运行，259 元素带掩码加法、16×16 矩阵乘法和 131 元素正弦均与 NumPy 参考一致。
