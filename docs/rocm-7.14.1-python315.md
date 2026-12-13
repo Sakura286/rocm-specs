@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 16:34 CST RISC-V 数学库构建完成，两个 ROCm 应用开始编译
+
+- riscv64 启用的 39 项中 36 项成功。rocSOLVER 8.1、hipSOLVER 4.2、hipBLAS 2.2 依次完成。后两者的实际构建环境均选用本轮 rocSOLVER 8.1。Torch CPU、Torch ROCm 和 llama.cpp ROCm 均在构建，没有等待依赖或失败项。两个 Lt 包继续仅在 riscv64 暂停。
+- 已核实两个 ROCm 应用的日志头。llama.cpp 为修订 6，Torch 为修订 7。RISC-V Torch ROCm 的 289 项预解析与推送前相比，变动仅为上述三种数学库及配套开发包。仍须在构建结束后核对实际依赖和签名产物。
+- 复核 16:19 的 RISC-V 清单，66 件中已有 65 件核实签名、摘要和来源。7 件与公开仓一致，58 件未匹配公开索引。MIOpen 开发包缺完整载荷。该清单早于三种数学库成功。修订 7 的 RISC-V Inductor 前置测试中，30 件依赖通过验签，Python 3.15.2 下的 GCC 16 与 OpenMP 扩展和独立程序求和均为 5050。尚未验证 Torch 实物。
+- x86_64 快速验证中，修订 6 的 ROCm 主包按公开四仓求解得到 169 件，全部验签。独立解包后，22 项 Python 冒烟和 CPU fullgraph 算例通过。修订 7 两个风味均通过 CMake 配置，正在编译。
+- 证据见工作区 tmp/rocm714-py315 下的 check-163122、rv-manifest-1619 和 torch6-rocm-closure。未进行 GPU 或 SG2044 真机测试，RISC-V 最终验收仍待完成。
+
 ## 2026-12-13 16:26 CST Torch 双风味公开仓验证和目录修复
 
 - 16:19 的 x86_64 公开快照中，41 项全部成功，92 个非源 RPM 均通过签名、主索引摘要、文件长度和 DISTURL 核对。Torch 两种风味各四件，版本为 2.15.0-6.1.nor。riscv64 已成功 33/39，当前成功目标产生的 66 件二进制中仅 7 件与旧公开索引匹配。验签台账见工作区 tmp/rocm714-py315/check-161906 和 publication-1619。
