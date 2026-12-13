@@ -1,5 +1,10 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 22:13 CST Torch ROCm 修订 7 的 x86_64 安装与卸载
+
+- 离线 DNF5 启用包签名验证。6.1 四件安装后升级至 7.1，再移除主包，四件一起卸载。另一个环境只点名安装主包，自动带入同版本 inductor-devel，移除主包时两件一并卸载。三个安装状态下的 CPU 张量探针均通过。
+- 核对五笔事务完成记录。两次卸载后 199 件基础包清单均与初始清单逐字一致，Python 3.15.2 的 find_spec 返回 None，直接导入抛出 ModuleNotFoundError。底座从已验签的解包根复制并用 rpm --justdb 登记，真实 DNF 事务仅覆盖 Torch 包。详见 tmp/rocm714-py315/torch7-rocm-dnf/work/run2/logs。RISC-V 和 GPU 未在本轮测试。
+
 ## 2026-12-13 22:08 CST Torch ROCm 修订 7 的 x86_64 功能复验
 
 - 主包配同版 inductor-devel，无 Torch SDK 或 test，Python 3.15.2 冒烟 22/22 通过。RCCL、hipFile 与 MIOpen 均实际加载。两架构 MIOpen 均导出 x86_64 Torch 引用的 62 个符号。未执行 GPU 运算。
