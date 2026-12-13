@@ -175,6 +175,8 @@ BuildRequires:  rocm-llvm-macros
 BuildRequires:  roctracer-devel
 %endif
 
+# torch.compile generates C++ at runtime and uses the matching Torch headers.
+Requires:       %{name}-inductor-devel%{?_isa} = %{version}-%{release}
 Requires:       libomp
 Requires:       python3dist(dill)
 Requires:       python3dist(pyyaml)
@@ -194,18 +196,60 @@ Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
 Conflicts:      python-%{srcname}-rocm
 %endif
 
+%package inductor-devel
+Summary:        Headers and compiler dependencies for TorchInductor
+# Keep the headers in sync on downgrades without pulling in the full CMake SDK.
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       gcc-c++
+Requires:       pkgconfig(python3)
+%ifarch x86_64
+# Inductor's AVX probes silently fall back to scalar code without sleef.h.
+Requires:       pkgconfig(sleef)
+%endif
+%if %{with rocm}
+Conflicts:      python-%{srcname}-inductor-devel
+%else
+Conflicts:      python-%{srcname}-rocm-inductor-devel
+%endif
+
+%description inductor-devel
+TorchInductor compiles CPU kernels and their Python bindings at runtime.
+The headers it uses depend on the operators and the target architecture.
+
 %package devel
 Summary:        Development files for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       cmake(concurrentqueue)
+Requires:       cmake(fmt)
+Requires:       cmake(protobuf)
 %if %{with rocm}
-# Caffe2Config includes LoadHIP when downstream projects find Torch.
+# Include the exported ROCm targets and the components probed by LoadHIP.
+Requires:       cmake(amd_comgr)
+Requires:       cmake(amd_smi)
+Requires:       cmake(hip)
+Requires:       cmake(hipblas)
+Requires:       cmake(hipblaslt)
+Requires:       cmake(hipcub)
+Requires:       cmake(hipfft)
 Requires:       cmake(hipfile)
+Requires:       cmake(hiprand)
+Requires:       cmake(hiprtc)
+Requires:       cmake(hipsparse)
+Requires:       cmake(hipsparselt)
+Requires:       cmake(hipsolver)
+Requires:       cmake(hsa-runtime64)
+Requires:       cmake(miopen)
+Requires:       cmake(rccl)
+Requires:       cmake(rocblas)
+Requires:       cmake(rocprim)
+Requires:       cmake(rocrand)
+Requires:       cmake(rocsolver)
+Requires:       cmake(rocthrust)
 %endif
 
 %description devel
-Headers and CMake metadata for building C++ and HIP extensions against the
-matching %{name} runtime.
+CMake metadata and dependencies for building extensions against %{name}.
+The matching runtime pulls in the Torch headers.
 
 %if %{with test}
 %package test
@@ -250,6 +294,13 @@ validation of %{name}. This is not the complete upstream Python test suite.
 2010-gate-rvv-kernel-on-vector-target.patch
 # Drop license-files entries for unbundled third_party dirs removed in %prep
 2011-prune-unbundled-license-files.patch
+# Find the ROCm CMake packages named by the exported targets when downstream
+# projects have not enabled HIP themselves, instead of relying on LoadHIP.
+2012-caffe2config-find-hip-deps.patch
+# Set INSTALL_RPATH on the installed test_shim binary, like its siblings.
+2013-fix-test-shim-install-rpath.patch
+# Export the fmt link dependency of the public c10d headers.
+2014-export-fmt-for-install-consumers.patch
 
 %description
 PyTorch is a Python package that provides two high-level features:
@@ -516,8 +567,8 @@ export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu --rocm-device-lib-pa
 %endif
 
 %install -a
-# Development SDK files belong to -devel, not the main package.
-sed -i '\#%{python3_sitearch}/torch/include/#d;\#%{python3_sitearch}/torch/share/cmake/#d' \
+# Split runtime compilation headers from the CMake dependencies of the SDK.
+sed -i -E '\#%{python3_sitearch}/torch/(include|share/cmake)(/|$)#d' \
     %{pyproject_files}
 
 %if %{with test}
@@ -550,8 +601,14 @@ PYTHONDONTWRITEBYTECODE=1 \
 %{_bindir}/torchfrtrace
 %{_bindir}/torchrun
 
-%files devel
+%files inductor-devel
+%license LICENSE NOTICE
+%if %{without system_tensorpipe}
+%license third_party/tensorpipe/LICENSE.txt
+%endif
 %{python3_sitearch}/torch/include/
+
+%files devel
 %{python3_sitearch}/torch/share/cmake/
 
 %if %{with test}
