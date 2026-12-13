@@ -1,5 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 12:03 CST Torch CPU 安装、升级与开发接口
+
+- x86_64 快速验证中，DNF5 在预置依赖的隔离根内实际安装了 Torch CPU 主包，自动补入同版 `python-torch-inductor-devel`，未安装 CMake 开发包。另一隔离根从 2.15.0-5.1.nor 的主包、开发包及测试包升级到 6.1.nor，自动增加头文件包。新装和升级后分别核对了 14,590 和 14,771 个非目录文件，内容和唯一归属均与 RPM 一致。9,265 个头文件归 inductor-devel，30 个 CMake 文件归 devel。两个环境都通过矩阵乘法和反向传播检查。已装旧版测试包时，升级仓还必须提供匹配的新版测试包。
+- 事务前隔离验签 134/134 通过。上述两轮用已解包的依赖和 `rpm --justdb` 初始化基础环境，在本地仓关闭 DNF 包签名检查后提交 Torch 事务。另从空根安装全部 117 件时，用户命名空间无法为 `/var/spool/mail` 设置属主，filesystem 与 ca-certificates 安装失败，只装入 115 件。空根全量安装未通过。
+- 按四个公开仓的元数据和本地修订 6 实物，DNF5 求解 `python-torch-devel cmake ninja` 选出的 130 件与独立解包根逐件相符，包括运行所需的 117 件、开发接口增加的 9 件和构建工具 4 件。只指定 Torch_DIR，四个 C++ 示例均编译、链接、运行通过，三个 c10d 示例无需自行链接 fmt。
+- riscv64 的 Torch ROCm 修订 6 验收入口通过 26 项防误用检查，12 个补充 RPM 已验签。对照构建预解析，六个数学运行库中已匹配 rocBLAS 和 hipSPARSE，仍需 hipBLAS、hipSOLVER、rocSOLVER 和 MIOpen。实际验收须与构建完成后的 `_buildenv` 对账。该项只完成准备。
+- 12:02 的 x86_64 公开仓索引与 10:30:14 已验签版本一致，尚无 Torch 修订 6。本轮 OBS 状态接口超时，最后可核实的 11:52 快照中 x86_64 成功 40/41，riscv64 成功 32/39，两个 Lt 继续暂停。RISC-V 最终验收未完成。
+- 工作区证据在 tmp/rocm714-py315 下的 torch6-cpu-transaction/runs/run3、check-120204、torch6-cpu-sdk-closure/runs/run3、check-115229 及其 rocm-review 子目录。
+
 ## 2026-12-13 11:42 CST Torch CPU 的实际运行依赖
 
 - 按 DNF 空根求解清单逐件比对并复算 117 个 RPM 的 SHA256 和大小。两件为 OBS 新构建的 x86_64 Torch CPU 修订 6 主包和 inductor-devel。其余 115 件来自公开仓，其中 openruyi 86 件、Python 重建仓 19 件、Python 仓 10 件。隔离验签全部通过。未使用其他环境的动态库。
