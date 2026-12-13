@@ -606,6 +606,7 @@ PYTHONDONTWRITEBYTECODE=1 \
 %if %{without system_tensorpipe}
 %license third_party/tensorpipe/LICENSE.txt
 %endif
+%dir %{python3_sitearch}/torch
 %{python3_sitearch}/torch/include/
 
 %files devel
