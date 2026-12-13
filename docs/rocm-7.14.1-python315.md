@@ -1,5 +1,14 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 11:25 CST Torch 修订 6 的 x86_64 CPU 实物验证
+
+- CPU 修订 6 在 11:14:06 完成构建。四个 2.15.0-6.1.nor 二进制包签名和源码摘要均已核实，实际构建环境的 227 项依赖摘要与预解析一致。对比修订 5 的非目录文件，没有路径丢失。9,265 个文件从 devel 迁到 inductor-devel，摘要、权限均不变。最初统计的 9,506 条记录中含 241 个子目录。新增的三项是新子包的许可证与 NOTICE。
+- 只解包主包和 inductor-devel，未装 Torch CMake SDK、Triton 或 Buddy。Python 3.15.2 上的 Inductor 完整计算图编译和执行通过 6 例，包含逐点归约与 sin、cos、exp，未发生计算图中断。选择 AVX512-VNNI，生成的两个内核库都引用 SLEEF 向量函数。公开仓 SLEEF 3.9.0-2.42.or 与构建版 2.43.or 的头、机器代码段和 4,698 项动态导出记录一致。
+- 37 个原生程序共 1,087 项通过，另有 test_shim 的 9 项直接运行通过。未设 LD_LIBRARY_PATH，加载器从 torch/bin/../lib 解析依赖。用 GCC 16.2 和 CMake 4.4.5 指定 Torch_DIR，四个只链接 Torch 的下游项目全部编译、链接、运行成功，覆盖 ATen、c10::Semaphore 和 c10d 日志、异常及追踪头文件。单独调用 find_package(ATen CONFIG) 在两个修订上都指向 OBS 构建目录，须与正常的 find_package(Torch) 路径分开处理。
+- 使用本地修订 6 四包和已验签的四仓元数据，DNF 空根求解只点名主包时选出 117 件，自动包含同版 inductor-devel、GCC C++、Python 开发包和 SLEEF 开发包。指定 Torch devel 后增加 9 件，合计 126 件。升级求解也会补入 inductor-devel。未提交实际安装或升级事务，仍须在公开仓更新后复核。省去两个 Python 3.15 配套仓会缺少 Python ABI 和 7 个 Python 依赖。
+- 11:19 快照中 x86_64 已成功 40/41，Torch ROCm 编译到 1247/2592。riscv64 已成功 32/39，Torch CPU 编译到 336/1947，ROCm 风味仍等待 hipBLAS、hipSOLVER、MIOpen 和 rocSOLVER。两项 Lt 继续暂停。RISC-V 公开仓快照仍为 11 月 14 日，只有使用本地已验签的 Triton 和 llama.cpp CPU 包并加上 Python 配套仓后，二者组合的 95 件依赖才可解析。RISC-V 最终验收尚未完成。
+- 证据位于工作区 tmp/rocm714-py315 下的 torch6-first、torch6-config、torch6-inductor/ACTUAL.md、torch6-cpu-native、torch6-cpu-solve 和 public-rv-solve。
+
 ## 2026-12-13 10:46 CST 修订 5 发布核验与 Torch 安装修订
 
 - x86_64 的 41 个目标均已成功，公开仓库 10:30:14 的签名索引含 90 个二进制 RPM。逐件复算 SHA256 并核对 DISTURL、OBS 源码摘要和签名，90/90 通过。MIOpen 开发包通过公开地址续传，44 个常规文件含 35 个数据库文件均与 RPM 清单一致。此批 Torch 是修订 5。
