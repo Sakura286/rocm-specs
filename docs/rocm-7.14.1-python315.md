@@ -1,5 +1,13 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 13:15 CST RISC-V MIOpen 运行包和 Torch 构建依赖
+
+- 13:10 的 OBS 快照中，x86_64 成功 40/41，Torch ROCm 修订 6 正在编译。riscv64 成功 33/39，Torch CPU 和 rocSOLVER 正在编译，四项等待依赖，另两个 Lt 包保持暂停。RISC-V Torch CPU 从 10:47 开始的构建日志对应修订 6，先前修订 5 未取得终态。
+- RISC-V MIOpen 修订 9 实际构建使用 hipBLASLt 12.1、rocBLAS 8.1 和 rocRAND 5.1。运行包验签通过。QEMU 用户态沙盒中，五个头均可编译，CMake 消费者返回 3.5.2，无设备时创建句柄返回 7。源码扫描得到的 59 个接口可链接。x86_64 Torch ROCm 修订 5 的实际动态库还引用六个额外的描述符接口，RISC-V MIOpen 已导出这六项。
+- RISC-V Torch ROCm 预解析中的 MIOpen 主包及开发包已由 7.1 更新至 9.1，两者的头摘要标识均与对应 RPM 一致。待补的数学库为 rocSOLVER、hipBLAS 和 hipSOLVER。实际构建依赖仍需以完成时的 _buildenv 复核。
+- 开发包有 316 MiB 可复用分片。签名头列出的 44 个常规文件摘要与已验证的 x86_64 文件逐项相符。RISC-V 分片中仅五个头和四个 CMake 文件完整，首个数据库只收到部分内容。待公开仓发布后续传并核验完整包及 35 个数据库。未做 GPU 或 SG2044 验证。
+- 工作区证据见 tmp/rocm714-py315 下的 check-123626、rv-miopen9、check-131013、rv-miopen9-full 和 check-131441。
+
 ## 2026-12-13 12:29 CST x86_64 仓库取包顺序与 ROCm 开发依赖
 
 - 在已验签的四个公开仓快照中，DNF5 同优先级按名称求解时，两个风味的 Torch 均选中 Python 重建仓的 2.15.0-21.2.nor，Triton 也选中该仓的 3.9.0-8.2.nor。仅在该仓排除同名包后，Triton 又选中 openruyi 的 3.9.0-7.1.or。
