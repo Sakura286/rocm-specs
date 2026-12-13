@@ -1,0 +1,43 @@
+Resolve ROCm dependencies for consumers that have not enabled HIP.
+
+Keep the LoadHIP path for consumers that already enabled HIP, and
+otherwise locate the external ROCm packages named by the exported
+targets without enabling HIP or modifying CMAKE_PREFIX_PATH.
+
+diff --git a/cmake/Caffe2Config.cmake.in b/cmake/Caffe2Config.cmake.in
+index 35a1677..f3ebb00 100644
+--- a/cmake/Caffe2Config.cmake.in
++++ b/cmake/Caffe2Config.cmake.in
+@@ -69,7 +69,31 @@ else()
+ endif()
+
+ if (@USE_ROCM@)
+-  include("${CMAKE_CURRENT_LIST_DIR}/public/LoadHIP.cmake")
++  if(CMAKE_HIP_COMPILER_LOADED)
++    # Consumer already enabled HIP: keep upstream LoadHIP behaviour
++    # (arch detection, component probes, enable_language) unchanged.
++    include("${CMAKE_CURRENT_LIST_DIR}/public/LoadHIP.cmake")
++  endif()
++  if(NOT CMAKE_HIP_COMPILER_LOADED OR NOT PYTORCH_FOUND_HIP)
++    # Resolve only the external targets named by the exported
++    # interface, so Caffe2Targets.cmake does not reference missing
++    # targets. This does not enable HIP for plain C/C++ consumers.
++    include(CMakeFindDependencyMacro)
++    find_dependency(hip CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(miopen CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hiprtc CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hipblas CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(rocblas CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hipfft CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hiprand CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hipsparse CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hipsolver CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(hipblaslt CONFIG HINTS $ENV{ROCM_PATH})
++    find_dependency(rocsolver CONFIG HINTS $ENV{ROCM_PATH})
++    if(@hipsparselt_FOUND@)
++      find_dependency(hipsparselt CONFIG HINTS $ENV{ROCM_PATH})
++    endif()
++  endif()
+ endif()
+
+ if(@USE_CUDA@)

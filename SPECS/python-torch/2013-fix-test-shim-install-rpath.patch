@@ -1,0 +1,17 @@
+Set INSTALL_RPATH on the installed test_shim binary.
+
+Mirror test_lazy and test_api so the installed test_shim finds
+libtorch, libtorch_cpu and libc10 in ../lib at runtime.
+
+diff --git a/test/cpp/shim/CMakeLists.txt b/test/cpp/shim/CMakeLists.txt
+index 7e62394..451b245 100644
+--- a/test/cpp/shim/CMakeLists.txt
++++ b/test/cpp/shim/CMakeLists.txt
+@@ -24,6 +24,7 @@ target_link_libraries(test_shim PRIVATE gtest_main torch)
+ target_include_directories(test_shim PRIVATE ${ATen_CPU_INCLUDE})
+
+ if(INSTALL_TEST)
++  set_target_properties(test_shim PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_RPATH}:${_rpath_portable_origin}/../lib")
+   install(TARGETS test_shim DESTINATION bin)
+   # Install PDB files for MSVC builds
+   if(MSVC AND BUILD_SHARED_LIBS)
