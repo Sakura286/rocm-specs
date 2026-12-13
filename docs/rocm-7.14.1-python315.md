@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 19:42 CST Torch 修订 7 的 x86_64 CPU 运行与编译
+
+- Python 冒烟 20/20 通过。Torch 张量与 Triton 3.9.0 同进程运行带掩码加法，长度 259、65、64、1 均正确，尾部 64 项哨兵保持完整。独立运行 Inductor 时使用构建同版 SLEEF 2.43，六例 fullgraph 数值通过。
+- 另按前轮 117 包清单保留 115 件并换入正式 7.1 主包和 inductor-devel，全部复验签名。无 NumPy、Triton、Buddy 或 Torch CMake SDK，使用公开仓 SLEEF 2.42。导入有 NumPy 缺失警告，冒烟 20/20 及 Inductor 六例仍全部通过，生成代码实际使用 AVX512-VNNI 和 SLEEF。此为离线手工组装，尚待公开仓新版求解。
+- 证据见 tmp/rocm714-py315 下的 torch7-cpu-python、torch7-cpu-closure 与 check-194046。19:40 日志中 Torch ROCm 两架构、RISC-V Torch CPU 仍在编译，RISC-V llama.cpp ROCm 正在运行 CTest。尚未完成 riscv64 最终验收。
+
 ## 2026-12-13 19:09 CST Torch 修订 7 的 x86_64 CPU 卸载验证
 
 - 在隔离的既有底座副本上，以正式签名 RPM 和开启包签名校验的 DNF5 真实提交事务。修订 6 四包升级到修订 7、仅点名主包自动安装主包和 inductor-devel 两条路径均通过张量与反向传播测试。没有从空根重装系统。
