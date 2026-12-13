@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 19:09 CST Torch 修订 7 的 x86_64 CPU 卸载验证
+
+- 在隔离的既有底座副本上，以正式签名 RPM 和开启包签名校验的 DNF5 真实提交事务。修订 6 四包升级到修订 7、仅点名主包自动安装主包和 inductor-devel 两条路径均通过张量与反向传播测试。没有从空根重装系统。
+- 两条路径分别执行 dnf5 remove --no-autoremove python-torch 后，空 torch 目录消失，Python 3.15.2 的 find_spec("torch") 返回 None，导入触发 ModuleNotFoundError。另放入用户文件再卸载，目录中只保留该文件，SHA256 未变，Python 将目录识别为命名空间。三组卸载前后的 127 件基础包清单均一致。
+- 证据见 tmp/rocm714-py315/torch7-cpu-dnf/work/run2。161 项检查通过，范围限 x86_64 CPU，不含 ROCm 与 riscv64。
+
 ## 2026-12-13 19:08 CST Torch 修订 7 的 x86_64 CPU 原生验证
 
 - OBS 记录 18:57:59 构建完成。2.15.0-7.1.nor 四包验签通过，主包和 inductor-devel 共同管理 torch 父目录。与修订 6 比较，227 项实际构建依赖相同，14,771 个非目录条目没有增减，头文件、库和测试程序摘要相同。2,562 对 Python 字节码仅时间戳变化。独立 ATenConfig 仍含无效的打包临时路径和空库列表，开发接口使用 find_package(Torch)。
