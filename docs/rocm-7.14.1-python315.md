@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 16:58 CST RISC-V hipSOLVER 与应用依赖预检
+
+- OBS 架构级作业历史确认 hipSOLVER 修订 4 的第二次构建于 16:31:12 成功，耗时 284 秒。运行包和开发包均为 7.14.1-4.2.nor，签名通过，头摘要符合 Torch 修订 7 预解析。QEMU 沙盒中的 CMake 消费者已严格链接，使用本轮 rocSOLVER 8.1 和 rocBLAS 8.1。GesvdjInfo 创建、销毁均成功，无设备时创建句柄返回 6。开发包依赖 rocSPARSE，没有要求 hipSPARSE。
+- AMD SMI 开发包的 CMake 版本为 26.5.0.99999。补入已声明的 libmnl 后，C 和 C++ 程序均得到库版本 26.5.0。独立复验 15 件沙盒输入的签名通过。amdsmitst 和 hipsparse-bench 只核实动态库解析。
+- 本地 71 件已验签的 RISC-V RPM 配合四仓元数据，DNF5 单独求解 hipSOLVER 主包和开发包分别选出 71 件和 79 件。数学库、MIOpen、RCCL 与 Triton 联合求解选出 135 件。含两个 Lt 开发包的组合选出 114 件。两种组合的 MIOpen 都使用主线公开仓原有 hipBLASLt 12.1。排除主线仓时可能回落到未验证的 7.2.4。新索引发布后要复查实际选包。本轮未安装，未纳入 MIOpen 开发包。
+- 16:56 的 OBS 快照中，x86_64 成功 39/41，riscv64 成功 36/39。两架构的 Torch 双风味和 RISC-V 的 llama.cpp ROCm 仍在构建。未进行 GPU 或 SG2044 测试，riscv64 最终验收仍待完成。工作区证据见 tmp/rocm714-py315 下的 rv-hipsolver4-next、rv-smi-sdk、check-164108、check-165118 和 check-165658。
+
 ## 2026-12-13 16:46 CST RISC-V 应用构建依赖与主机接口
 
 - riscv64 的 Torch 修订 7 CPU、ROCm 及 llama.cpp 修订 6 ROCm 分别安装 225、289、171 件构建依赖。按构建日志逐条核对，名称、版本和发行号均与 16:34 的预解析一致。两项 ROCm 构建均通过 Clang 23.1.5 的 HIP ABI 检查和 CMake 生成。Torch 已启用 ROCm、NCCL 和分布式支持。llama.cpp 已开始用 HIP 编译四种 GPU 目标。构建和发布仍在进行。
