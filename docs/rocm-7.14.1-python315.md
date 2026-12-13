@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 11:42 CST Torch CPU 的实际运行依赖
+
+- 按 DNF 空根求解清单逐件比对并复算 117 个 RPM 的 SHA256 和大小。两件为 OBS 新构建的 x86_64 Torch CPU 修订 6 主包和 inductor-devel。其余 115 件来自公开仓，其中 openruyi 86 件、Python 重建仓 19 件、Python 仓 10 件。隔离验签全部通过。未使用其他环境的动态库。
+- 在只有上述 117 件的独立解包根中，按 binutils 的实际布局补上 ld 选择链接并用根内 ldconfig 生成缓存。Python 3.15.2 下 20 项检查和 6 个 Inductor 完整图算例全部通过。生成代码使用 AVX512-VNNI 和公开仓 SLEEF 3.9.0-2.42.or。没有安装 Torch CMake 开发包、Triton、Buddy 或 NumPy。导入时提示缺少可选 NumPy，未测试与 NumPy 的互操作。此轮未运行 RPM 安装脚本。
+- x86_64 已成功 40/41，仍在构建 Torch ROCm。riscv64 已成功 32/39，Torch CPU 进度 574/1947，MIOpen 517/620，rocSOLVER 37/260。四个目标等待依赖，两个 Lt 维持暂停。尚未完成 RISC-V 最终验收。
+- 证据位于工作区 tmp/rocm714-py315 下的 torch6-cpu-closure/runs/run7 和 check-114204。
+
 ## 2026-12-13 11:30 CST Torch 与 Triton 联测及 ATen 使用方式
 
 - x86_64 的 Torch CPU 2.15.0-6.1.nor 主包与同版 inductor-devel 在没有 Torch SDK、测试包或 Triton 的环境下通过 20 项 Python 检查。另在独立环境加入 Triton 3.9.0-2.1.nor 和 Buddy 0.1.4-7.3.or，将 Torch 张量直接传给 Triton CPU 内核。长度 259、65、64、1 的向量加法结果均正确，输出末尾的 64 个保护元素均未被改写。新缓存含两个 x86-64 启动库。此项与 Inductor 的 C++ 代码生成分开计数。
