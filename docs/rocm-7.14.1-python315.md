@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 19:08 CST Torch 修订 7 的 x86_64 CPU 原生验证
+
+- OBS 记录 18:57:59 构建完成。2.15.0-7.1.nor 四包验签通过，主包和 inductor-devel 共同管理 torch 父目录。与修订 6 比较，227 项实际构建依赖相同，14,771 个非目录条目没有增减，头文件、库和测试程序摘要相同。2,562 对 Python 字节码仅时间戳变化。独立 ATenConfig 仍含无效的打包临时路径和空库列表，开发接口使用 find_package(Torch)。
+- 未安装 Torch CMake 开发包时，37 个原生程序通过 1,087 项测试，与修订 6 逐项一致。另跑 test_shim，无需 LD_LIBRARY_PATH，9 项全部通过。共 38 个程序、1,096 项测试。
+- 补入同版 devel 和声明的依赖后，GCC 16.2.0 与 CMake 4.4.5 下四个消费者的配置、构建、运行均成功。ATen 与 c10::Semaphore 探针输出 [5, 7, 9]，c10d 的 logging、error、TraceUtils 探针均通过，未手工链接 fmt。前后 CMake 配置摘要相同。
+- 证据见 tmp/rocm714-py315 下的 torch7-first、torch7-cpu-delta 和 torch7-cpu-native。此处仅计 x86_64 CPU 快速验证，不计 ROCm 或 riscv64 最终验收。
+
 ## 2026-12-13 17:49 CST RISC-V Triton 无 NumPy 的 CPU JIT
 
 - 去掉 NumPy 和 OpenBLAS，保持 Torch 缺席，改用 Python 标准库提供缓冲与参考值。加法、矩阵乘、正弦三例全部通过，两组尾部哨兵保持不变。两次独立运行中三个内核目标文件和三个启动库的 SHA256 分别完全相同。七件 RPM 独立验签通过，3,470 项文件摘要一致。证据见 tmp/rocm714-py315 下的 triton-rv-stdlib 与 check-174912。
