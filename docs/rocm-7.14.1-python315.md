@@ -1,5 +1,11 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 22:05 CST Torch 修订 7 的 x86_64 发布核验
+
+- x86_64 全部 41 个目标构建成功且仓库已发布。92 件非源码包的大小、SHA256、DISTURL、签名与摘要均核实。与 16:19 快照相比仅 Torch 两种风味的八件从 6.1 更新到 7.1。
+- Torch ROCm 两修订的 292 个构建依赖摘要全部一致，14,988 个非目录条目均保留。仅新增 inductor-devel 对 torch/ 的共管。2,562 对 Python 字节码仅时间戳不同，独立 ATenConfig.cmake 仍指向构建时临时目录。下游使用 find_package(Torch)。
+- RISC-V 启用目标 37/39 成功，两个 Lt 保持暂停。Torch CPU 编译到 1757/1947，ROCm 已进入 RPM 文件检查。当前 74 件构建产物仅 7 件与旧公开索引相符，尚未完成发布和最终验收。证据见 tmp/rocm714-py315 下的 publication-2203、check-2203、torch7-next 和 torch7-rocm-delta。
+
 ## 2026-12-13 19:56 CST RISC-V llama.cpp ROCm 修订 6
 
 - OBS history 记录 19:41:50 构建完成，CTest 54/54。主包、开发包与八件配套依赖验签通过。RISC-V 沙盒中 CMake 和 pkg-config 消费者均编译链接运行成功。私有前缀与默认 /usr 布局各运行两次 tiny GGUF，四份 125 字节输出均与 CPU 版一致。默认路径能打开并初始化 HIP 插件，随后提示无设备。推理指定 -ngl 0，未验证 GPU 计算。
