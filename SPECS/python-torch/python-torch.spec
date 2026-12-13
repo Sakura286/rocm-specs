@@ -98,7 +98,6 @@ BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(concurrentqueue)
 BuildRequires:  cmake(fmt)
-BuildRequires:  cmake(LLVM)
 BuildRequires:  cmake(ONNX)
 BuildRequires:  cmake(onnxruntime)
 BuildRequires:  cmake(sleef)
@@ -211,9 +210,33 @@ Conflicts:      python-%{srcname}-rocm
 Summary:        Development files for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       cmake(concurrentqueue)
+Requires:       cmake(fmt)
+Requires:       cmake(protobuf)
 %if %{with rocm}
 # Caffe2Config includes LoadHIP when downstream projects find Torch.
+Requires:       cmake(amd_comgr)
+Requires:       cmake(amd_smi)
+Requires:       cmake(hip)
+Requires:       cmake(hipblas)
+Requires:       cmake(hipblaslt)
+Requires:       cmake(hipcub)
+Requires:       cmake(hipfft)
 Requires:       cmake(hipfile)
+Requires:       cmake(hiprand)
+Requires:       cmake(hiprtc)
+Requires:       cmake(hipsparse)
+Requires:       cmake(hipsparselt)
+Requires:       cmake(hipsolver)
+Requires:       cmake(hsa-runtime64)
+Requires:       cmake(miopen)
+Requires:       cmake(rccl)
+Requires:       cmake(rocblas)
+# LoadHIP otherwise reports the HIP version as the ROCm release.
+Requires:       cmake(rocm-core)
+Requires:       cmake(rocprim)
+Requires:       cmake(rocrand)
+Requires:       cmake(rocsolver)
+Requires:       cmake(rocthrust)
 %endif
 
 %description devel
