@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 14:07 CST RISC-V hipSPARSE 和下游依赖
+
+- 从架构级作业历史核实，hipSPARSE 修订 5 的第二次作业于 09:37:14 成功，耗时 758 秒。运行包和开发包均为 7.14.1-5.2.nor.riscv64，验签通过。QEMU 沙盒中，使用本轮 rocBLAS 8.1 和 rocSPARSE 5.1 严格链接成功，矩阵描述符创建和销毁均返回 0。
+- 已暂停重建的 hipSPARSELt 复用旧包。补齐 hipSPARSE 开发头后，Clang 23 主机模式配合 `-Wno-c++11-narrowing` 可编译完整头，直连和 CMake 消费者均返回 0.2.9。GCC 16 拒绝 HIP 低精度头中的 3 和 6 分量向量声明，保留此限制。未测 GPU。
+- x86_64 成功 40/41。Torch ROCm 修订 6 于 13:32 更换构建槽后重新编译，源摘要和 292 个依赖摘要均未改变，尚无失败记录。riscv64 成功 33/39，Torch CPU 和 rocSOLVER 构建中，hipBLAS 和 hipSOLVER 等待 rocSOLVER，两个 ROCm 风味的应用仍在等待数学库。两个 Lt 继续仅在 riscv64 暂停。
+- 工作区证据见 tmp/rocm714-py315 下的 rv-hipsparse5、check-140157 和 check-140724。尚未完成 RISC-V 最终验收。
+
 ## 2026-12-13 13:15 CST RISC-V MIOpen 运行包和 Torch 构建依赖
 
 - 13:10 的 OBS 快照中，x86_64 成功 40/41，Torch ROCm 修订 6 正在编译。riscv64 成功 33/39，Torch CPU 和 rocSOLVER 正在编译，四项等待依赖，另两个 Lt 包保持暂停。RISC-V Torch CPU 从 10:47 开始的构建日志对应修订 6，先前修订 5 未取得终态。
