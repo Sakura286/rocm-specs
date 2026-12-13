@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 16:46 CST RISC-V 应用构建依赖与主机接口
+
+- riscv64 的 Torch 修订 7 CPU、ROCm 及 llama.cpp 修订 6 ROCm 分别安装 225、289、171 件构建依赖。按构建日志逐条核对，名称、版本和发行号均与 16:34 的预解析一致。两项 ROCm 构建均通过 Clang 23.1.5 的 HIP ABI 检查和 CMake 生成。Torch 已启用 ROCm、NCCL 和分布式支持。llama.cpp 已开始用 HIP 编译四种 GPU 目标。构建和发布仍在进行。
+- rocSOLVER 8.1 与 hipBLAS 2.2 的 RISC-V 运行包及开发包已验签。沙盒 CMake 严格链接与主机接口通过，缺设备时创建句柄均返回 6。hipBLAS 直接依赖 librocsolver.so.0，程序加载的是新库。应用验证用的八件运行包与两个应用的预解析相符。rocSOLVER 两架构的 1,069 项公开接口相同，四种 GPU 各 247 对设备对象的内核名相符。部分机器码有差异，未验证 GPU 数值。
+- x86_64 快速验证中，已发布的修订 6 ROCm 开发组共 198 件，包含原运行组的全部 169 件。另加四件构建工具，202 件签名、摘要和大小均通过。独立解包后，纯 C++ 下游张量与 fmt 通过，在查找 Torch 前后分别启用 HIP 都能编译链接出 gfx1100 对象。该结果不覆盖修订 7。
+- 证据见工作区 tmp/rocm714-py315 下的 check-164108、rv-solver8-next、rocsolver8-payload、torch6-rocm-sdk-closure。未访问 SG2044 和 GPU，riscv64 最终验收仍待完成。
+
 ## 2026-12-13 16:34 CST RISC-V 数学库构建完成，两个 ROCm 应用开始编译
 
 - riscv64 启用的 39 项中 36 项成功。rocSOLVER 8.1、hipSOLVER 4.2、hipBLAS 2.2 依次完成。后两者的实际构建环境均选用本轮 rocSOLVER 8.1。Torch CPU、Torch ROCm 和 llama.cpp ROCm 均在构建，没有等待依赖或失败项。两个 Lt 包继续仅在 riscv64 暂停。
