@@ -1,5 +1,12 @@
 # ROCm 7.14.1 与 Python 3.15
 
+## 2026-12-13 17:24 CST RISC-V Torch ROCm 依赖联载与下游预检
+
+- 六个数学运行库和其他依赖已在同一份独立前缀中联载。31 项动态链接检查通过，同一进程加载的 29 个库都能按映射路径及 SHA256 追溯到相应 RPM。全目录扫描的 94 个标记中，10 个是 GPU 代码对象，83 个 Python 扩展与 LLVMPolly 所需符号分别能在 Python 和 LLVM 库中找到。没有逐个运行这些扩展。
+- 核实 24 项 CMake 能力的提供者，独立复验 28 个完整 RPM 的签名及摘要。MIOpen 开发包另计，仅核实签名头和前段的九个头文件及配置文件。abseil-cpp-devel 已声明同版 abseil-cpp-testing 依赖。
+- 按 x86_64 修订 6 的实际导出清单，在 RISC-V 纯 C++ 工程中复测 15 个外部目标。未显式查找 hipFile 或 RCCL，仍能完成严格链接和运行。它们由 Torch 内部使用，未出现在公开链接清单中。当前保留安装侧查找逻辑，待修订 7 实物复核。
+- 17:21 OBS 快照中，x86_64 已成功 39/41，riscv64 已成功 36/39。两架构 Torch CPU、ROCm 和 RISC-V llama.cpp ROCm 均在构建。上述结果仅覆盖依赖，未验收修订 7 实物，未使用 GPU 或 SG2044。工作区证据见 tmp/rocm714-py315 下的 torch7-rv-rocm-preflight、check-170317、torch7-rv-sdk-preflight 和 check-172127。
+
 ## 2026-12-13 16:58 CST RISC-V hipSOLVER 与应用依赖预检
 
 - OBS 架构级作业历史确认 hipSOLVER 修订 4 的第二次构建于 16:31:12 成功，耗时 284 秒。运行包和开发包均为 7.14.1-4.2.nor，签名通过，头摘要符合 Torch 修订 7 预解析。QEMU 沙盒中的 CMake 消费者已严格链接，使用本轮 rocSOLVER 8.1 和 rocBLAS 8.1。GesvdjInfo 创建、销毁均成功，无设备时创建句柄返回 6。开发包依赖 rocSPARSE，没有要求 hipSPARSE。
