@@ -1,0 +1,139 @@
+Subject: [PATCH] ggml-cuda: preserve signed Q8 values on HIP targets with unsigned char
+
+Upstream: https://github.com/ggml-org/llama.cpp/pull/33585
+Author: zgat <zhaoguoan@ultrarisc.com>
+Revision: 5b65817405ba90eb27bc3cea37b6ac96aa0f84a1
+
+Backport the signed Q8_1 MMQ stores and Q8_0 to FP16 loads to v1.1.1.
+Include the matrix multiplication and signed attention regression tests.
+
+---
+--- a/ggml/src/ggml-cuda/convert.cu
++++ b/ggml/src/ggml-cuda/convert.cu
+@@ -80,7 +80,9 @@
+
+         const half * b0 = ((const half  *) vals) + (sizeof(block_q8_0)/sizeof(half)) * ((iy + 2*threadIdx.x)/QK8_0);
+         const half    d = *b0;
+-        const char2  qs = ((const char2 *) (b0 + 1))[threadIdx.x % (QK8_0/2)];
++        struct alignas(2) i8x2 { int8_t x, y; };
++        i8x2 qs;
++        ggml_cuda_memcpy_1<2>(&qs, (const int8_t *) (b0 + 1) + 2*(threadIdx.x % (QK8_0/2)));
+
+         y2[iy/2 + threadIdx.x] = __hmul2(make_half2(qs.x, qs.y), __half2half2(d));
+     }
+--- a/ggml/src/ggml-cuda/quantize.cu
++++ b/ggml/src/ggml-cuda/quantize.cu
+@@ -2,6 +2,10 @@
+ #include "convert.cuh"
+ #include <cstdint>
+
++// HIP char4 can contain unsigned plain char. Q8_1 codes must be signed.
++struct alignas(4) mmq_i8x4 { int8_t x, y, z, w; };
++static_assert(sizeof(mmq_i8x4) == 4);
++
+ // 4 consecutive values of x as float4, x + 4*i is aligned to 4 values
+ template <typename src_t>
+ static __device__ __forceinline__ float4 quantize_load4(const src_t * x, const int64_t i) {
+@@ -582,7 +586,7 @@
+     }
+
+     const float d_inv = 127.0f / amax;
+-    char4 q;
++    mmq_i8x4 q;
+     q.x = roundf(xi.x*d_inv);
+     q.y = roundf(xi.y*d_inv);
+     q.z = roundf(xi.z*d_inv);
+@@ -616,8 +620,7 @@
+         }
+
+         // Write back 4 int8 values as a single 32 bit value for better memory bandwidth:
+-        char4 * yqs4 = (char4 *) y[ib].qs;
+-        yqs4[iqs/4] = q;
++        ggml_cuda_memcpy_1<4>(y[ib].qs + iqs, &q);
+
+         if (ds_layout == MMQ_Q8_1_DS_LAYOUT_D2S6) {
+             if (iqs % 16 == 0 && iqs < 96) {
+@@ -720,7 +723,7 @@
+     amax = warp_reduce_max<8>(amax);
+
+     const float d_inv = amax == 0.0f ? 0.0f : 127.0f / amax;
+-    char4 q;
++    mmq_i8x4 q;
+     q.x = roundf(xi.x*d_inv);
+     q.y = roundf(xi.y*d_inv);
+     q.z = roundf(xi.z*d_inv);
+@@ -737,7 +740,7 @@
+     const int k = iu % QK8_1; // first value in sub-block
+
+     if constexpr (wmma) {
+-        ((int *) yg)[(s*MMQ_FEW_WMMA_NCOLS + g)*8 + k/4] = *(const int *) &q;
++        ggml_cuda_memcpy_1<4>((int *) yg + (s*MMQ_FEW_WMMA_NCOLS + g)*8 + k/4, &q);
+         if (k == 0) {
+             int * ds = (int *) (yg + 8*MMQ_FEW_WMMA_NCOLS*2) + (s*2 + g % 2)*8 + g/2;
+             if constexpr (ds_layout == MMQ_Q8_1_DS_LAYOUT_D4) {
+@@ -749,7 +752,7 @@
+         return;
+     }
+
+-    ((int *) (yg + (s/2)*WARP_SIZE + 4*g + (k % 16)/4))[2*(s % 2) + k/16] = *(const int *) &q;
++    ggml_cuda_memcpy_1<4>((int *) (yg + (s/2)*WARP_SIZE + 4*g + (k % 16)/4) + 2*(s % 2) + k/16, &q);
+     if (k == 0) {
+         int4 * ds = yg + 4*WARP_SIZE + 4*(g/2) + s/2;
+         if constexpr (ds_layout == MMQ_Q8_1_DS_LAYOUT_D4) {
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -10572,6 +10572,32 @@
+     }
+ };
+
++// With one KV row, attention must return V for every query. Three queries exercise
++// tiled attention on RDNA3, which converts contiguous Q8_0 values to FP16.
++struct test_flash_attn_ext_q8_signed_values : public test_flash_attn_ext {
++    test_flash_attn_ext_q8_signed_values()
++        : test_flash_attn_ext(64, 64, 1, {1, 1}, 1, 3, false, false, 0, 0, GGML_PREC_F32,
++                              GGML_TYPE_F16, GGML_TYPE_Q8_0, {0, 1, 2, 3}, false) {}
++
++    std::string vars() override { return test_flash_attn_ext::vars() + ",signed_values=1"; }
++
++    void initialize_tensors(ggml_context * ctx) override {
++        test_flash_attn_ext::initialize_tensors(ctx);
++        ggml_tensor * v = ggml_get_tensor(ctx, "v");
++        // Set the raw codes: quantizing floats with the reference encoder never emits -128.
++        constexpr int8_t codes[] = {-128, -1, 0, 127};
++        const ggml_fp16_t scale = ggml_fp32_to_fp16(1.0f);
++        std::vector<int8_t> block(ggml_type_size(GGML_TYPE_Q8_0));
++        memcpy(block.data(), &scale, sizeof(scale));
++        for (size_t i = 0; i < block.size() - sizeof(scale); ++i) {
++            block[sizeof(scale) + i] = codes[i % 4];
++        }
++        for (size_t offset = 0; offset < ggml_nbytes(v); offset += block.size()) {
++            ggml_backend_tensor_set(v, block.data(), offset, block.size());
++        }
++    }
++};
++
+ // large Q values, so the online softmax has to rescale the partial results
+ struct test_flash_attn_ext_large_logits : public test_flash_attn_ext {
+     static constexpr int q_range = 20;
+@@ -14303,6 +14329,12 @@
+     }
+ #endif
+
++    // Exercise both small and larger batches with negative Q8 codes.
++    test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q4_K, GGML_TYPE_F32, 128,  8, 4096, {1, 1}, {1, 1}));
++    test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q2_K, GGML_TYPE_F32, 128, 43, 4096, {1, 1}, {1, 1}));
++    test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q4_K, GGML_TYPE_F32, 128, 43, 4096, {1, 1}, {1, 1}));
++    test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q8_0, GGML_TYPE_F32, 128, 43, 4096, {1, 1}, {1, 1}));
++
+     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F16, GGML_TYPE_F32,  64, 2,  128, { 8,  1}, {1, 1}));
+     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F16, GGML_TYPE_F32,  83, 2,  128, { 8,  1}, {4, 1}));
+     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F16, GGML_TYPE_F32,  64, 2,   64, { 8,  1}, {4, 1}));
+@@ -15293,6 +15325,8 @@
+         }
+     }
+
++    test_cases.emplace_back(new test_flash_attn_ext_q8_signed_values());
++
+     // asymmetric head_dim (hsk != hsv) with one or both sides not 64-aligned
+     test_cases.emplace_back(new test_flash_attn_ext(72, 64, 4, {1, 1}, 256, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
+     test_cases.emplace_back(new test_flash_attn_ext(64, 72, 4, {1, 1}, 256, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));

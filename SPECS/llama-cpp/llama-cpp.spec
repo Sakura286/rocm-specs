@@ -57,15 +57,17 @@ Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildSystem:    cmake
 
 %if %{with rocm}
+# Preserve signed Q8_1 MMQ codes and Q8_0 values on unsigned-char HIP targets
+# https://github.com/ggml-org/llama.cpp/pull/33585
+Patch1000:      1000-hip-preserve-signed-q8-values.patch
 # llama.cpp/ggml produces unstable output in riscv64 ROCm with default batch size
 Patch2000:      2000-limit-rocm-batch-size.patch
 # HIP host pass rejects __device__ warp-size function in tile::ne initializer
 Patch2001:      2001-make-warp-size-host-device.patch
-# riscv64 HIP defaults plain char to unsigned; Q8 MMQ quants must be int8_t
-Patch2002:      2002-use-int8-for-q8-quants.patch
 %endif
 
 # RISC-V RVV iq4_nl/mxfp4 vec_dot dropped an odd trailing block
+# https://github.com/ggml-org/llama.cpp/pull/30643
 Patch2003:      2003-rvv-iq4nl-mxfp4-odd-tail.patch
 
 BuildOption(prep):  -n llama.cpp-%{version}
