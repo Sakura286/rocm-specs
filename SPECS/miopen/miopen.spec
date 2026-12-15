@@ -120,6 +120,14 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep -a
+# Upstream LLVM 23 requires explicit half-registers in gfx12 True16 mode.
+# Preserve the implicit low halves used by the generated Winograd kernels.
+sed -E -i \
+    -e 's/^v_cvt_f16_i16 (v[0-9]+), (v[0-9]+)$/v_cvt_f16_i16 \1.l, \2.l/' \
+    -e 's/^v_cvt_f16_f32 (v[0-9]+), (v[0-9]+)$/v_cvt_f16_f32 \1.l, \2/' \
+    -e 's/^v_cvt_f32_f16_e64 (v[0-9]+), (v[0-9]+)$/v_cvt_f32_f16_e64 \1, \2.l/' \
+    src/kernels/Conv_Winograd_v40_6_0_gfx12_fp16_dot2_*.inc
+
 # MIOpen tries to download googletest; disable when not needed
 %if %{without test}
 sed -i -e 's@add_subdirectory(test)@#add_subdirectory(test)@' CMakeLists.txt
