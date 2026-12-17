@@ -84,7 +84,10 @@ Requires:       gcc-c++
 %patchlist
 2002-workaround-half-float-expr-deduction.patch
 2004-fix-clang-rel-path.patch
+# Replace removed C++20 <ciso646> with <version>
 2005-use-version-header-in-cxx20.patch
+# Disable real-true16 only for gfx12 v40.6.0 Winograd FP16 kernels under LLVM 23
+2006-miopen-gfx120x-winograd-fp16-asm.patch
 
 %global _description %{expand:
 AMD's library for high performance machine learning primitives.
@@ -112,14 +115,6 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep -a
-# Upstream LLVM 23 requires explicit half-registers in gfx12 True16 mode.
-# Preserve the implicit low halves used by the generated Winograd kernels.
-sed -E -i \
-    -e 's/^v_cvt_f16_i16 (v[0-9]+), (v[0-9]+)$/v_cvt_f16_i16 \1.l, \2.l/' \
-    -e 's/^v_cvt_f16_f32 (v[0-9]+), (v[0-9]+)$/v_cvt_f16_f32 \1.l, \2/' \
-    -e 's/^v_cvt_f32_f16_e64 (v[0-9]+), (v[0-9]+)$/v_cvt_f32_f16_e64 \1, \2.l/' \
-    src/kernels/Conv_Winograd_v40_6_0_gfx12_fp16_dot2_*.inc
-
 # MIOpen tries to download googletest; disable when not needed
 %if %{without test}
 sed -i -e 's@add_subdirectory(test)@#add_subdirectory(test)@' CMakeLists.txt
