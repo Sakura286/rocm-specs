@@ -92,6 +92,8 @@ Requires:       gcc-c++
 2005-use-version-header-in-cxx20.patch
 # Disable real-true16 only for gfx12 v40.6.0 Winograd FP16 kernels under LLVM 23
 2006-miopen-gfx120x-winograd-fp16-asm.patch
+# Use the same assembler mode for gfx120x Fury v4.6.0 FP16 kernels.
+2007-gfx120x-fury-fp16-asm.patch
 
 %global _description %{expand:
 AMD's library for high performance machine learning primitives.

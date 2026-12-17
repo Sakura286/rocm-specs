@@ -1,0 +1,19 @@
+Subject: [PATCH] Assemble gfx120x FP16 Fury Winograd kernels with Fake16 operands
+
+LLVM 23 rejects the implicit low-half VGPRs in both the c16 and c32
+Fury v4.6.0 assembly kernels. Use the same assembler mode as the other
+gfx120x FP16 Winograd kernels, without changing gfx11 or disabling Fury.
+
+Upstream-Status: Pending
+---
+--- a/src/solver/conv/conv_wino_fury_RxS.cpp
++++ b/src/solver/conv/conv_wino_fury_RxS.cpp
+@@ -555,6 +555,8 @@
+     };
+     kernel.comp_options = options.GenerateFor(kbp::GcnAsm{});
+     kernel.comp_options += std::string(" -mcumode -mwavefrontsize64");
++    if(is_gfx12)
++        kernel.comp_options += " -Xclangas -target-feature -Xclangas -real-true16";
+
+     kernel.l_wk.push_back(wg_size);
+     kernel.l_wk.push_back(1);
