@@ -4,19 +4,20 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
+%global rocm_release 7.14
+%global rocm_patch   1
+%global rocm_version %{rocm_release}.%{rocm_patch}
+
 %global llvm_maj_ver 23
 
 Name:           stinkytofu
-Version:        7.14.1
+Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        AMD GPU assembly intermediate representation and optimization tools
 License:        MIT
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:81ab7041097be82df68098eeb603b2cd5c1277960ced5a5111da82c452405ebb
-Source0:        %{url}/releases/download/therock-%{version}/stinkytofu.tar.gz
-Patch2000:      2000-standalone-install-layout.patch
-Patch2001:      2001-include-climits.patch
-Patch2002:      2002-isolate-parallel-parser-test-files.patch
+Source0:        %{url}/releases/download/therock-%{version}/%{name}.tar.gz
 BuildSystem:    cmake
 
 BuildOption(conf):  -G Ninja
@@ -33,19 +34,27 @@ BuildRequires:  cmake(amd_comgr)
 BuildRequires:  cmake(GTest)
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
-BuildRequires:  rocm-cmake >= 7.14.1
+BuildRequires:  rocm-cmake >= %{rocm_version}
 BuildRequires:  rocm-llvm-macros
+
+%patchlist
+# Support standalone tarball builds, GNUInstallDirs layout, and exported rocISA sources
+2000-cmake-support-standalone-install-layout.patch
+# Include <climits> for UINT_MAX in StinkyWmmaVgprReorderPass.cpp
+2001-asm-include-climits-for-uint-max.patch
+# Isolate per-test temporary files in unit tests for parallel ctest
+2002-tests-isolate-parallel-parser-test-files.patch
 
 %description
 StinkyTofu provides intermediate representations, instruction metadata and
 optimization passes for AMD GPU assembly. It is used by the rocISA kernel
 generator in hipBLASLt.
 
-%package devel
-Summary:        Development files and rocISA conversion sources for StinkyTofu
+%package        devel
+Summary:        Development files and rocISA conversion sources for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 
-%description devel
+%description    devel
 Headers, CMake configuration and conversion sources for building consumers
 of the StinkyTofu library.
 

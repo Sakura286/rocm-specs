@@ -1,9 +1,27 @@
+From c8b7467bddcaea08cd383c3fd214fbb3961f53ab Mon Sep 17 00:00:00 2001
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Subject: [PATCH] Support standalone distribution builds and installed rocISA glue
+Date: Thu, 17 Dec 2026 22:00:55 +0800
+Subject: [PATCH] cmake: support standalone distro install layout and rocisa
+ glue
 
-Use GNUInstallDirs, avoid monorepo-only compiler defaults, and export the
-conversion sources required by a separately packaged hipBLASLt.
+Adapt the CMake build and install rules so StinkyTofu can be built from
+its standalone release tarball instead of a rocm-libraries monorepo
+checkout:
 
+- Drop the monorepo-relative default_amdclang.cmake include and guard
+  ClangTidy targets behind ENABLE_CLANG_TIDY.
+- Use GNUInstallDirs (CMAKE_INSTALL_LIBDIR) for libraries, CMake config
+  files, and the intrinsic bitcode file.
+- Install src/conversion/rocisa/ sources under CMAKE_INSTALL_DATADIR and
+  export stinkytofu_ROCISA_SOURCE_DIR for standalone hipBLASLt builds.
+---
+ CMakeLists.txt                          | 25 +++++++++++++++----------
+ cmake/stinkytofuConfig.cmake.in         |  2 ++
+ tools/intrinsic-compiler/CMakeLists.txt |  2 +-
+ 3 files changed, 18 insertions(+), 11 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 76b8fa5..60c8e49 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -3,12 +3,10 @@
@@ -20,7 +38,7 @@ conversion sources required by a separately packaged hipBLASLt.
  
  set(STINKYTOFU_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
  set(STINKYTOFU_VERSION_MINOR ${PROJECT_VERSION_MINOR})
-@@ -319,21 +317,21 @@
+@@ -319,21 +317,21 @@ add_subdirectory(tools)
  
  install(TARGETS stinkytofu stinkytofu-warnings
      EXPORT stinkytofu-targets
@@ -46,7 +64,7 @@ conversion sources required by a separately packaged hipBLASLt.
  )
  write_basic_package_version_file(
      ${CMAKE_CURRENT_BINARY_DIR}/stinkytofuConfigVersion.cmake
-@@ -343,7 +341,7 @@
+@@ -343,7 +341,7 @@ write_basic_package_version_file(
  install(FILES
      ${CMAKE_CURRENT_BINARY_DIR}/stinkytofuConfig.cmake
      ${CMAKE_CURRENT_BINARY_DIR}/stinkytofuConfigVersion.cmake
@@ -55,7 +73,7 @@ conversion sources required by a separately packaged hipBLASLt.
  )
  
  # --------------------------------------------------------------------------- #
-@@ -351,8 +349,10 @@
+@@ -351,8 +349,10 @@ install(FILES
  # --------------------------------------------------------------------------- #
  option(ENABLE_CLANG_TIDY "Enable clang-tidy targets" OFF)
  list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/modules")
@@ -68,7 +86,7 @@ conversion sources required by a separately packaged hipBLASLt.
  
  # Build-tree export so find_package() works without installing.
  # Write targets to stinkytofu-targets.cmake (not stinkytofuConfig.cmake) to
-@@ -410,3 +410,8 @@
+@@ -410,3 +410,8 @@ install(FILES
      ${TABLEGEN_OUTPUT_DIR}/PythonBindings_generated.inc
      DESTINATION include/stinkytofu/bindings/python
  )
@@ -77,17 +95,8 @@ conversion sources required by a separately packaged hipBLASLt.
 +install(DIRECTORY src/conversion/rocisa/
 +    DESTINATION ${CMAKE_INSTALL_DATADIR}/stinkytofu/rocisa
 +    FILES_MATCHING PATTERN "*.cpp" PATTERN "*.hpp")
---- a/tools/intrinsic-compiler/CMakeLists.txt
-+++ b/tools/intrinsic-compiler/CMakeLists.txt
-@@ -50,7 +50,7 @@
- 
- # Install the .st.bc file
- install(FILES "${INTRINSIC_BC_FILE}"
--        DESTINATION lib
-+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/stinkytofu
-         COMPONENT runtime)
- 
- ##===----------------------------------------------------------------------===##
+diff --git a/cmake/stinkytofuConfig.cmake.in b/cmake/stinkytofuConfig.cmake.in
+index 04880b3..656c240 100644
 --- a/cmake/stinkytofuConfig.cmake.in
 +++ b/cmake/stinkytofuConfig.cmake.in
 @@ -3,3 +3,5 @@
@@ -96,3 +105,19 @@ conversion sources required by a separately packaged hipBLASLt.
  include("${CMAKE_CURRENT_LIST_DIR}/stinkytofu-targets.cmake")
 +
 +set(stinkytofu_ROCISA_SOURCE_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/stinkytofu/rocisa")
+diff --git a/tools/intrinsic-compiler/CMakeLists.txt b/tools/intrinsic-compiler/CMakeLists.txt
+index 2303e8e..3819654 100644
+--- a/tools/intrinsic-compiler/CMakeLists.txt
++++ b/tools/intrinsic-compiler/CMakeLists.txt
+@@ -50,7 +50,7 @@ install(TARGETS intrinsic-compiler
+ 
+ # Install the .st.bc file
+ install(FILES "${INTRINSIC_BC_FILE}"
+-        DESTINATION lib
++        DESTINATION ${CMAKE_INSTALL_LIBDIR}/stinkytofu
+         COMPONENT runtime)
+ 
+ ##===----------------------------------------------------------------------===##
+-- 
+2.53.0
+
