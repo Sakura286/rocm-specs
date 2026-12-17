@@ -26,9 +26,9 @@ Summary:        AMD System Management Interface
 #
 # Bundled esmi_ib_library is NCSA
 License:        MIT AND (GPL-2.0-only WITH Linux-syscall-note) AND NCSA
-URL:            https://github.com/ROCm/amdsmi
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:6c814c8e44a627a114327375472c92a2586cd1b57fd0a6e13385475280dbc8ce
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/amdsmi.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/amdsmi.tar.gz
 #!RemoteAsset:  sha256:f369d15cefc68d06c246881e8eba3c6091e532cb9de02d7f079a6686c1801e5e
 Source1:        https://github.com/amd/esmi_ib_library/archive/refs/tags/esmi_pkg_ver-%{esmi_ver}.tar.gz
 BuildSystem:    cmake
@@ -84,7 +84,7 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %{_description}
 
 %prep
-%autosetup -p1 -n amdsmi
+%autosetup -p1 -C
 
 # ESMI - EPYC System Management Interface
 # esmi_ib_library uses x86-only cpuid.h; guard it for non-x86 builds
