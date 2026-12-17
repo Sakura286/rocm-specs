@@ -1,0 +1,16 @@
+Subject: [PATCH] Find companion tools in the versioned LLVM installation
+
+The private wrapper lives outside LLVM's bin directory. The versioned
+drivers must also work with only /usr/bin on PATH, where unversioned
+companions may be absent or belong to another version of LLVM.
+
+Upstream-Status: Inappropriate [distribution install layout]
+---
+--- a/clang/tools/clang-linker-wrapper/ClangLinkerWrapper.cpp
++++ b/clang/tools/clang-linker-wrapper/ClangLinkerWrapper.cpp
+@@ -213,4 +213,3 @@
+     return sys::path::parent_path(LinkerExecutable).str();
+-  void *Ptr = reinterpret_cast<void *>(&getExecutableDir);
+-  return sys::path::parent_path(sys::fs::getMainExecutable(Name, Ptr)).str();
++  return LLVM_TOOLS_DIR;
+ }

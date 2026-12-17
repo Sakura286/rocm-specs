@@ -1,0 +1,25 @@
+Subject: [PATCH] Emit LP64D host registration objects on openRuyi riscv64
+
+The offload driver passes a host triple without the host ABI or ISA.
+The generic riscv64 backend defaults to soft float, which cannot be
+linked with openRuyi's double-float startup objects during HIP RDC.
+
+Upstream-Status: Inappropriate [openRuyi host ABI default]
+---
+--- a/clang/tools/clang-linker-wrapper/ClangLinkerWrapper.cpp
++++ b/clang/tools/clang-linker-wrapper/ClangLinkerWrapper.cpp
+@@ -683,6 +683,14 @@
+       codegen::InitTargetOptionsFromCodeGenFlags(M.getTargetTriple());
+   StringRef CPU = "";
+   StringRef Features = "";
++  // The driver passes the host triple but no -march or -mabi. Match the
++  // openRuyi riscv64 sysroot when emitting the host registration object.
++  const Triple &Host = M.getTargetTriple();
++  if (Host.getArch() == Triple::riscv64 && Host.isOSLinux() &&
++      Host.getVendorName() == "openruyi" && Options.MCOptions.ABIName.empty()) {
++    Features = "+m,+a,+f,+d,+c";
++    Options.MCOptions.ABIName = "lp64d";
++  }
+   std::unique_ptr<TargetMachine> TM(
+       T->createTargetMachine(M.getTargetTriple(), CPU, Features, Options,
+                              Reloc::PIC_, M.getCodeModel()));
