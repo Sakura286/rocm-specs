@@ -18,7 +18,6 @@
 %global rocm_version %{rocm_release}.%{rocm_patch}
 
 %global bundle_prefix %{_libdir}/llvm%{llvm_maj_ver}
-%global llvm_triple %{_target_platform}
 # System Clang searches <resource-dir>/lib/amdgcn before ROCM_PATH.
 %global amd_device_libs_prefix %{bundle_prefix}/lib/clang/%{llvm_maj_ver}/lib
 
@@ -51,6 +50,7 @@ Source0:        %{url}/archive/refs/tags/therock-%{version}.tar.gz
 Source1:        rocm-llvm.prep.in
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
+BuildRequires:  clang%{llvm_maj_ver}-linker-wrapper
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  fdupes
@@ -78,8 +78,6 @@ BuildRequires:  rocm-cmake >= %{rocm_release}
 2000-comgr-support-system-llvm.patch
 # Resolve the HIP runtime under %%{_libdir} instead of Clang's hardcoded prefix/lib.
 2001-hipcc-use-distribution-runtime-directory.patch
-# Pass a full host target triple so LLVM 23's offload bundler sees the GNU env field.
-2002-hipcc-default-to-complete-host-target.patch
 # Use clang-cpp dylib and clang driver without find_package(Clang) / clang-static.
 2003-comgr-device-libs-use-clang-dylib-without-clang-package.patch
 
@@ -126,6 +124,7 @@ The AMD Code Object Manager (Comgr) development package.
 %package     -n hipcc
 Summary:        HIP compiler driver
 Requires:       clang%{llvm_maj_ver}
+Requires:       clang%{llvm_maj_ver}-linker-wrapper%{?_isa}
 Requires:       clang%{llvm_maj_ver}-tools-extra
 Requires:       compiler-rt%{llvm_maj_ver}
 Requires:       lld%{llvm_maj_ver}
@@ -155,7 +154,6 @@ ls | grep -xv "amd" | xargs rm -r
 
 install -pm 755 %{SOURCE1} prep.sh
 sed -i -e 's@%%{_libdir}@%{_libdir}@' prep.sh
-sed -i -e 's@%%{_target_cpu}@%{_target_cpu}@' prep.sh
 sed -i -e 's@%%{amd_device_libs_prefix}@%{amd_device_libs_prefix}@' prep.sh
 sed -i -e 's@%%{bundle_prefix}@%{bundle_prefix}@' prep.sh
 if grep -q '%%{' prep.sh; then
