@@ -24,6 +24,11 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/rocsolver.tar.gz
 BuildSystem:    cmake
 
+# https://github.com/ROCm/rocSOLVER/pull/652
+Patch0:         0001-rocsolver-ninja-job-pools.patch
+# https://github.com/ROCm/rocSOLVER/pull/962
+Patch1:         0002-rocsolver-parallel-jobs.patch
+
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
@@ -41,11 +46,6 @@ BuildOption(conf):  -DBUILD_PARALLEL_HIP_JOBS=ON
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=%{?with_test:ON}%{!?with_test:OFF}
 BuildOption(conf):  -DBUILD_CLIENTS_BENCHMARKS=%{?with_benchmark:ON}%{!?with_benchmark:OFF}
 BuildOption(conf):  -DBUILD_CLIENTS_SAMPLES=%{?with_sample:ON}%{!?with_sample:OFF}
-
-# https://github.com/ROCm/rocSOLVER/pull/652
-Patch0:         0001-rocsolver-ninja-job-pools.patch
-# https://github.com/ROCm/rocSOLVER/pull/962
-Patch1:         0002-rocsolver-parallel-jobs.patch
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
@@ -89,8 +89,7 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep -a
-# hip::device supplies the installed builtins archive. Use the system libgcc
-# runtime instead of probing compiler-rt with the HIP bundler host triple.
+# Use the default host runtime instead of forcing compiler-rt
 sed -i '/PLATFORM_ID:Linux>:--rtlib=compiler-rt/d' library/src/CMakeLists.txt
 
 %install -a
