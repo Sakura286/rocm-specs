@@ -28,13 +28,16 @@ Source1:        %{url}/releases/download/therock-%{version}/hipblaslt.tar.gz
 # Patches applied to the bundled hipBLASLt kernel generator.
 Source2:        0001-hipblaslt-tensilelite-use-system-paths.patch
 Source3:        0001-hipblaslt-find-origami-package.patch
-Source4:        2001-hipblaslt-tensilelite-use-system-nanobind.patch
-Source5:        2000-tensilelite-add-heartbeat-during-parallel-map.patch
-Source6:        2003-use-installed-stinkytofu-conversion-sources.patch
+Source4:        0001-hipblaslt-tensilelite-use-system-nanobind.patch
+# Heartbeat during tensilelite ParallelMap2 kernel generation: without periodic
+# output the silent phase trips OBS's logidlelimit and times out on slow workers
+# (riscv64 emulation).
+Source5:        0001-tensilelite-add-heartbeat-during-parallel-map.patch
+Source6:        0001-use-installed-stinkytofu-conversion-sources.patch
+BuildSystem:    cmake
 # -mf16c is an x86-only clang flag (F16C intrinsics); guard it on x86 so the
 # hipSPARSELt library builds on non-x86 hosts like riscv64. cf. ollama PR #8129
 Patch2000:      2000-hipsparselt-guard-mf16c-to-x86.patch
-BuildSystem:    cmake
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
@@ -43,9 +46,11 @@ BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 %if %{with test}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON
 BuildOption(conf):  -DHIPSPARSELT_ENABLE_CLIENT=ON
+BuildOption(conf):  -DHIPSPARSELT_BUILD_TESTING=ON
 %else
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=OFF
 BuildOption(conf):  -DHIPSPARSELT_ENABLE_CLIENT=OFF
+BuildOption(conf):  -DHIPSPARSELT_BUILD_TESTING=OFF
 %endif
 BuildOption(conf):  -DBUILD_VERBOSE=ON
 BuildOption(conf):  -DCMAKE_Fortran_COMPILER=gcc-fortran
@@ -61,8 +66,6 @@ BuildOption(conf):  -DHIPBLASLT_ENABLE_MXDATAGENERATOR=OFF
 BuildOption(conf):  -DHIPSPARSELT_ENABLE_OPENMP=OFF
 # Apply the same setting to the bundled hipBLASLt generator project.
 BuildOption(conf):  -DHIPBLASLT_ENABLE_OPENMP=OFF
-BuildOption(conf):  -DHIPSPARSELT_BUILD_TESTING=OFF
-BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
 BuildOption(conf):  -Dnanobind_ROOT=%(python3 -m nanobind --cmake_dir)
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
@@ -139,10 +142,11 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep
-# hipSPARSELt reuses the matching hipBLASLt source tree for kernel generation.
 %autosetup -p1 -n %{name}
+
 tar xf %{SOURCE1}
 cd hipblaslt
+
 patch -p1 < %{SOURCE2}
 patch -p1 < %{SOURCE3}
 patch -p1 < %{SOURCE4}
