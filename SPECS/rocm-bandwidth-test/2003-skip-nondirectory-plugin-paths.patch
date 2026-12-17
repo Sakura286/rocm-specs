@@ -1,0 +1,19 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] Skip non-directory entries in the plugin search path
+
+The default search includes ./plugins. If this name refers to a regular
+file, directory_iterator throws before the installed plugins are loaded.
+Check the file type first and continue searching the other locations.
+
+--- a/deps/work_bench/src/plugin_mgmt.cpp
++++ b/deps/work_bench/src/plugin_mgmt.cpp
+@@ -421,7 +421,8 @@
+                        "PluginManagement: {} / plugin_path: {} ",
+                        __PRETTY_FUNCTION__,
+                        plugin_path.string());
+-    if (fs::is_exists(plugin_path)) {
++    std::error_code ec;
++    if (std_fs::is_directory(plugin_path, ec)) {
+         /*
+          *  Update list of plugin paths.
+          */

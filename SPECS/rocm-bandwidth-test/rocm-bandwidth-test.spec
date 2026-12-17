@@ -67,6 +67,8 @@ BuildRequires:  rocminfo
 2001-fix-system-package-version-arguments.patch
 # Fix crash/infinite loop when unloading plugin library handles on exit
 2002-unload-only-present-library-handles.patch
+# Ignore a regular file named plugins in the working directory.
+2003-skip-nondirectory-plugin-paths.patch
 
 %description
 ROCm Bandwidth Test is designed to capture the performance
@@ -90,6 +92,9 @@ ln -s rocm_bandwidth_test %{buildroot}%{_bindir}/rocm-bandwidth-test
 %check
 # The command line parser can be checked without a GPU.
 LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}%{_bindir}/rocm_bandwidth_test --help
+# Check plugin discovery when ./plugins is a file.
+mkdir plugin-path-test
+( cd plugin-path-test && touch plugins && LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}%{_bindir}/rocm_bandwidth_test plugin --list )
 
 %files
 %doc README.md
