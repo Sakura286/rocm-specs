@@ -1,11 +1,23 @@
+From f844d864fc784aa6e64b2ebd789879ec97de07b3 Mon Sep 17 00:00:00 2001
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Subject: [PATCH] Preserve RISC-V stack access and memory fences
+Date: Thu, 17 Dec 2026 11:13:23 +0800
+Subject: [PATCH] Fix RISC-V stack pointer read and store fence
 
+Add the ATI_ARCH_RISCV inline-asm branch in Os::currentStackPtr(), and
+replace _mm_sfence() with a RISC-V store fence (fence w,w) in
+nontemporalMemcpy().
+---
+ rocclr/device/rocm/rocvirtual.cpp | 4 ++++
+ rocclr/os/os_posix.cpp            | 3 +++
+ 2 files changed, 7 insertions(+)
+
+diff --git a/rocclr/device/rocm/rocvirtual.cpp b/rocclr/device/rocm/rocvirtual.cpp
+index 5ee4938..93594f1 100644
 --- a/rocclr/device/rocm/rocvirtual.cpp
 +++ b/rocclr/device/rocm/rocvirtual.cpp
-@@ -4130,7 +4130,11 @@
+@@ -4130,7 +4130,11 @@ __attribute__((optimize("unroll-all-loops"), always_inline)) static inline void
    std::memcpy(dst, src, size);
-
+ 
    // Add memory fence
 +#if !defined(__riscv)
    _mm_sfence();
@@ -15,9 +27,11 @@ Subject: [PATCH] Preserve RISC-V stack access and memory fences
  #else
    std::memcpy(dst, src, size);
  #endif
+diff --git a/rocclr/os/os_posix.cpp b/rocclr/os/os_posix.cpp
+index 16c8a91..05610ff 100644
 --- a/rocclr/os/os_posix.cpp
 +++ b/rocclr/os/os_posix.cpp
-@@ -765,6 +765,9 @@
+@@ -765,6 +765,9 @@ address Os::currentStackPtr() {
  #elif defined(ATI_ARCH_ARM)
        "mov %0,sp"
        : "=r"(value)
@@ -27,3 +41,6 @@ Subject: [PATCH] Preserve RISC-V stack access and memory fences
  #else
        ""
  #endif
+-- 
+2.53.0
+

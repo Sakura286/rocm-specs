@@ -27,9 +27,9 @@ Summary:        ROCm Compute Language Runtime
 License:        MIT
 URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:c667d644a52b1cbcb4cd12687aa2b79c6a1d5c1c1a4467ea057d7b2e7b369364
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/clr.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/%{upstreamname}.tar.gz
 #!RemoteAsset:  sha256:30b71e77b8ff27fc4916d6c5b249952490d39519b793c710299d26ef7c3e4214
-Source1:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/hip.tar.gz
+Source1:        %{url}/releases/download/therock-%{version}/hip.tar.gz
 BuildSystem:    cmake
 
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
@@ -54,8 +54,7 @@ BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
+BuildRequires:  cmake(hsa-runtime64) >= 1.21
 BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-static(major) = %{llvm_maj_ver}
 BuildRequires:  cmake(rocprofiler-register)
@@ -135,13 +134,13 @@ sed -i "/install(PROGRAMS.*{[Hh][Ii][Pp][Cc]/d" hipamd/CMakeLists.txt
 sed -i -e 's@add_subdirectory(packaging)@#add_subdirectory(packaging)@' hipamd/CMakeLists.txt
 sed -i -e 's@add_subdirectory(packaging)@#add_subdirectory(packaging)@' opencl/CMakeLists.txt
 
-# Imported HIP targets carry the correct multilib runtime location. Clang's
-# implicit HIP runtime lookup assumes prefix/lib and must not add a second path.
+# Disable Clang's implicit HIP runtime lookup (which assumes prefix/lib);
+# the CMake targets already link against libamdhip64 in %{_libdir}.
 sed -i 's/--hip-link/--hip-link -no-hip-rt/g' hipamd/hip-config-amd.cmake.in
 sed -i 's/--hip-link>/--hip-link;-no-hip-rt>/g' hip/hip-lang-config.cmake.in
 
-# Query host builtins using the system compiler's native target. hipcc's
-# complete offload target is intentionally different from the packaged rt path.
+# Query the host compiler-rt library with clang++ directly, since hipcc
+# overrides the host target triple and returns the wrong library path.
 sed -i 's|${HIP_CXX_COMPILER} -print-libgcc-file-name|%{_libdir}/llvm%{llvm_maj_ver}/bin/clang++ -print-libgcc-file-name|' hipamd/hip-config-amd.cmake.in
 
 # cmake version
@@ -154,7 +153,7 @@ chmod 755 %{buildroot}%{_libdir}/lib*.so*
 # Unnecessary file and is not FHS compliant:
 rm %{buildroot}%{_libdir}/.hipInfo
 
-# Tool installation moved into the upstream CPack directory, disabled above.
+# Install helper tools manually since we disable upstream's packaging/ subdir above.
 install -m 0755 hip/bin/hipdemangleatp \
     hip/bin/hipcc_cmake_linker_helper %{buildroot}%{_bindir}/
 
