@@ -23,6 +23,9 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/hipfft.tar.gz
 BuildSystem:    cmake
 
+# Avoid unsigned wraparound during hipfft-test parameter registration.
+Patch2000:      2000-fix-signed-hipfftw-test-distance-range.patch
+
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON

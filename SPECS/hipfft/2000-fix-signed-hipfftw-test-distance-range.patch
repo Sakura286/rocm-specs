@@ -1,0 +1,25 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] hipfft: form signed random distance bounds after division
+
+Negating a size_t before division wraps the lower bound to a large
+positive value. With libstdc++ assertions this aborts hipfft-test while
+GoogleTest registers the parameterized suites, even for unrelated tests.
+Compute the magnitude once and negate its signed representation.
+
+Upstream-Status: Pending
+
+--- a/clients/tests/hipfftw_test.cpp
++++ b/clients/tests/hipfftw_test.cpp
+@@ -1481,9 +1481,8 @@
+         };
+         auto get_random_dist = []() {
+-            static std::uniform_int_distribution<ptrdiff_t> dist_rng(
+-                -max_byte_size_for_hipfftw_tests()
+-                    / (max_nbatch_for_hipfftw_test * sizeof(hipfftw_complex_t<prec>)),
++            static const auto max_dist = static_cast<ptrdiff_t>(
+                 max_byte_size_for_hipfftw_tests()
+-                    / (max_nbatch_for_hipfftw_test * sizeof(hipfftw_complex_t<prec>)));
++                / (max_nbatch_for_hipfftw_test * sizeof(hipfftw_complex_t<prec>)));
++            static std::uniform_int_distribution<ptrdiff_t> dist_rng(-max_dist, max_dist);
+             return dist_rng(get_pseudo_rng());
+         };
