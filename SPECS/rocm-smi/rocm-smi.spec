@@ -9,7 +9,6 @@
 %global rocm_release 7.14
 %global rocm_patch 1
 %global rocm_version %{rocm_release}.%{rocm_patch}
-%global upstreamname rocm_smi_lib
 
 %bcond test 0
 %bcond doc 0
@@ -19,12 +18,10 @@ Version:        %{rocm_version}
 Release:        %{autorelease}
 Summary:        ROCm System Management Interface Library
 License:        MIT AND NCSA
-URL:            https://github.com/ROCm/rocm_smi_lib
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:8f0ad7a13ce1fe810d3d55efbc89d4d50f6a22669d8357dead05401d97b6895f
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/rocm-smi-lib.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocm-smi-lib.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocm-smi-lib
 
 BuildOption(conf):  -DFILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DCMAKE_SKIP_INSTALL_RPATH=TRUE
