@@ -1,6 +1,14 @@
-Use the library-handle list as the unload loop condition.
-The plugin-path list can be nonempty when no shared libraries were loaded,
-causing back() on an empty handle vector after --help or plugin operations.
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] Fix infinite loop and crash when unloading plugin libraries
+
+PluginManagement_t checks whether m_plugin_loaded_paths is non-empty,
+but pops elements from m_library_loaded without ever clearing
+m_plugin_loaded_paths. Whenever m_plugin_loaded_paths is non-empty,
+this causes an infinite loop and calls back()/pop_back() on an empty
+m_library_loaded vector (for example, when exiting after --help).
+
+Loop over m_library_loaded instead and clear m_plugin_loaded_paths
+afterwards.
 
 --- a/deps/work_bench/src/plugin_mgmt.cpp
 +++ b/deps/work_bench/src/plugin_mgmt.cpp

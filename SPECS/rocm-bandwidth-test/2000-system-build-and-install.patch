@@ -1,8 +1,18 @@
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Subject: [PATCH] Use system dependencies and standard CMake installation
+Subject: [PATCH] Use system libraries and standard CMake installation
 
-Avoid vendoring shared dependencies during installation, propagate the distro
-toolchain to TransferBench, and fix system dependency lookup.
+Adapt the upstream 7.2.4 build and install rules for standard Linux
+distribution packaging:
+
+- Search for built-in plugins under CMAKE_INSTALL_FULL_LIBDIR (e.g.
+  /usr/lib64) instead of a hardcoded lib/ directory.
+- Fix CMake package lookup for system Boost and CLI11, and only require
+  Catch2 when unit tests are enabled.
+- Build TransferBench out of source via standard CMake arguments instead
+  of the upstream helper script, pass through distribution compiler/linker
+  flags, and drop hardcoded RPATH settings.
+- Install the binary, shared libraries, and plugins with standard CMake
+  install() rules instead of upstream's custom bundling step.
 
 --- a/cmake/build_utils.cmake
 +++ b/cmake/build_utils.cmake
@@ -148,7 +158,7 @@ toolchain to TransferBench, and fix system dependency lookup.
  endif()
  
  #
-+# Standard distribution install; RPM owns dependencies and file placement.
++# Use standard CMake install rules instead of upstream's custom bundling.
 +set_target_properties(${AMD_TARGET_LIBNAME} PROPERTIES SOVERSION ${AMD_TARGET_VERSION})
 +install(TARGETS awb_main RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 +install(TARGETS ${AMD_TARGET_LIBNAME} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})

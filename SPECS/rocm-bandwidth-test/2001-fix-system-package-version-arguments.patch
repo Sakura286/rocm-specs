@@ -1,5 +1,12 @@
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Subject: [PATCH] Pass package versions before REQUIRED
+Subject: [PATCH] Put version before REQUIRED in find_package() calls
+
+In CMake's find_package() syntax, any argument after REQUIRED is treated
+as a required component name rather than a minimum version. Passing the
+version variable after REQUIRED breaks system fmt and spdlog detection
+when USE_LOCAL_FMT_LIB=ON or USE_LOCAL_SPDLOG=ON.
+
+Move the minimum version argument before REQUIRED for both packages.
 
 --- a/cmake/build_utils.cmake
 +++ b/cmake/build_utils.cmake

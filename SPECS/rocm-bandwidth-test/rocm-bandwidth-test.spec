@@ -5,12 +5,13 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-# This standalone tool has no therock-7.14.1 release; use its latest ROCm tag.
-%global llvm_maj_ver 23
-%global upstreamname rocm_bandwidth_test
 %global rocm_release 7.2
 %global rocm_patch 4
 %global rocm_version %{rocm_release}.%{rocm_patch}
+
+# This tool has no 7.14.1 release
+%global rocm_release_version 7.14.1
+%global llvm_maj_ver 23
 
 Name:           rocm-bandwidth-test
 Version:        %{rocm_version}
@@ -22,7 +23,6 @@ URL:            https://github.com/ROCm/rocm_bandwidth_test
 Source0:        %{url}/archive/rocm-%{version}.tar.gz
 BuildSystem:    cmake
 
-BuildOption(prep):  -n rocm_bandwidth_test-rocm-%{version}
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
@@ -37,38 +37,37 @@ BuildOption(conf):  -DAMD_APP_TREAT_WARNINGS_AS_ERRORS=OFF
 BuildOption(conf):  '-DAMD_WORK_BENCH_INCLUDE_PLUGINS=builtin;tb'
 BuildOption(conf):  -DUSE_LOCAL_FMT_LIB=ON
 BuildOption(conf):  -DUSE_LOCAL_BOOST=ON
-BuildOption(conf):  -DUSE_LOCAL_BOOST_STACKTRACE=ON
 BuildOption(conf):  -DUSE_LOCAL_NLOHMANN_JSON=ON
 BuildOption(conf):  -DUSE_LOCAL_SPDLOG=ON
 BuildOption(conf):  -DUSE_LOCAL_CLI11=ON
 
-
-BuildRequires:  make
-BuildRequires:  gcc-c++
-BuildRequires:  cmake
-BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  cmake(hip) >= 7.14.1
-BuildRequires:  rocm-cmake >= 7.14.1
-BuildRequires:  rocm-llvm-macros
-BuildRequires:  clang(major) = %{llvm_maj_ver}
-BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
-BuildRequires:  lld(major) = %{llvm_maj_ver}
-BuildRequires:  rocm-device-libs >= 7.14.1
-BuildRequires:  rocminfo >= 7.14.1
-BuildRequires:  git
-BuildRequires:  cmake(fmt)
 BuildRequires:  boost-devel
+BuildRequires:  clang(major) = %{llvm_maj_ver}
+BuildRequires:  cmake
 BuildRequires:  cmake(CLI11)
+BuildRequires:  cmake(fmt)
+BuildRequires:  cmake(hip) >= %{rocm_release_version}
+BuildRequires:  cmake(hsa-runtime64)
 BuildRequires:  cmake(nlohmann_json)
 BuildRequires:  cmake(spdlog)
+BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
+BuildRequires:  gcc-c++
+BuildRequires:  git
+BuildRequires:  lld(major) = %{llvm_maj_ver}
+BuildRequires:  make
 BuildRequires:  pkgconfig(libcurl)
 BuildRequires:  pkgconfig(numa)
+BuildRequires:  rocm-cmake
+BuildRequires:  rocm-device-libs
+BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocminfo
 
 %patchlist
-# Use distribution dependencies and standard library/plugin installation.
+# Adapt CMake to use system libraries, distro flags, and standard install paths
 2000-system-build-and-install.patch
-# Avoid interpreting version numbers as required components.
+# Fix find_package() argument order for system fmt and spdlog (version before REQUIRED)
 2001-fix-system-package-version-arguments.patch
+# Fix crash/infinite loop when unloading plugin library handles on exit
 2002-unload-only-present-library-handles.patch
 
 %description
