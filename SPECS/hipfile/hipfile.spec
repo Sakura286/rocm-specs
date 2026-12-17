@@ -20,7 +20,7 @@ Summary:        Direct-to-GPU file I/O library for ROCm
 License:        MIT
 URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:3a6ae6ef43378d2d6dab797d777e51f06bbfcf60c0d84577d1dfdcea116ece66
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/hipfile.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipfile.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipfile
@@ -44,7 +44,7 @@ BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hsa-runtime64)
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  lld(major) = %{llvm_maj_ver}
@@ -53,7 +53,6 @@ BuildRequires:  ninja
 BuildRequires:  pkgconfig(mount)
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
-BuildRequires:  rocm-hip-devel >= %{rocm_version}
 BuildRequires:  rocm-llvm-macros
 %if %{with test}
 BuildRequires:  cmake(GTest)

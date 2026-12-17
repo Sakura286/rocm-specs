@@ -30,14 +30,13 @@ Summary:        ROCm general matrix operations beyond BLAS
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:96c8233f9b4232d8208987232aa11e1f164ad5f97eca94a0f43f0916f8d59ae2
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipblaslt.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipblaslt.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipblaslt
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 %if %{with test}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON
 BuildOption(conf):  -DHIPBLASLT_ENABLE_CLIENT=ON
@@ -66,16 +65,12 @@ BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
-BuildRequires:  hipblas-common-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
+BuildRequires:  cmake(hipblas-common)
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  cmake(msgpack)
 BuildRequires:  cmake(stinkytofu)
-BuildRequires:  stinkytofu-devel >= 7.14.1
 BuildRequires:  cmake(origami)
-BuildRequires:  rocm-origami-devel >= 7.14.1
 BuildRequires:  cmake(rocm_smi)
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  gcc-fortran
@@ -101,9 +96,7 @@ BuildRequires:  rocminfo
 
 %if %{with test}
 BuildRequires:  cmake(hipblas)
-BuildRequires:  hipblas-devel >= 7.14.1
 BuildRequires:  cmake(rocblas)
-BuildRequires:  rocblas-devel >= 7.14.1
 BuildRequires:  cmake(openblas)
 BuildRequires:  cmake(GMock)
 BuildRequires:  cmake(GTest)
@@ -156,15 +149,9 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 find tensilelite -type f -name "*.py" -exec sed -i 's/amdclang++/clang++/g; s/amdclang/clang/g' {} +
 
 %conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 export TENSILE_ROCM_ASSEMBLER_PATH=%{rocmllvm_bindir}/clang++
 export TENSILE_ROCM_OFFLOAD_BUNDLER_PATH=%{rocmllvm_bindir}/clang-offload-bundler

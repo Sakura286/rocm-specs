@@ -25,7 +25,6 @@ BuildOption(prep):  -n rocsparse
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DBUILD_WITH_OFFLOAD_COMPRESS=ON
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=hipcc
@@ -51,12 +50,9 @@ BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  compiler-rt23
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  cmake(rocprim)
-BuildRequires:  rocprim-devel >= 7.14.1
 BuildRequires:  hipcc
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
@@ -68,7 +64,6 @@ BuildRequires:  rocm-cmake
 BuildRequires:  rocm-llvm-macros
 BuildRequires:  rocminfo
 BuildRequires:  cmake(rocblas)
-BuildRequires:  rocblas-devel >= 7.14.1
 %if %{with test}
 BuildRequires:  cmake(GTest)
 BuildRequires:  cmake(openmp)
@@ -119,16 +114,6 @@ install -pm 644 %{_builddir}/rocsparse-test-matrices/* %{buildroot}/%{_datadir}/
 export LD_LIBRARY_PATH=%{_vpath_builddir}/library:$LD_LIBRARY_PATH
 %{_vpath_builddir}/clients/staging/rocsparse-test
 %endif
-
-%build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-
-%conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 
 %files
 %doc README.md

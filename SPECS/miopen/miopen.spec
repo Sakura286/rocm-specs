@@ -28,7 +28,6 @@ BuildOption(prep):  -n miopen
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 # Use the declared system dependencies instead of fetching third-party sources.
 BuildOption(conf):  -DMIOPEN_STANDALONE_BUILD=OFF
@@ -54,16 +53,11 @@ BuildOption(conf):  -DMIOPEN_USE_MLIR=OFF
 BuildRequires:  boost-devel
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hipblaslt)
-BuildRequires:  hipblaslt-devel >= 7.14.1
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  cmake(rocblas)
-BuildRequires:  rocblas-devel >= 7.14.1
 BuildRequires:  cmake(rocrand)
-BuildRequires:  rocrand-devel >= 7.14.1
 %if %{with test}
 BuildRequires:  cmake(GTest)
 %endif
@@ -137,15 +131,7 @@ sed -i -e 's@add_subdirectory(speedtests)@#add_subdirectory(speedtests)@' CMakeL
 # Use the standard data directory for the MIOpen kernel database
 sed -i -e 's@GetLibPath().parent_path() / "share/miopen/db"@"%{_datadir}/miopen/db"@' src/db_path.cpp.in
 
-%build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-
 %conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %install -a

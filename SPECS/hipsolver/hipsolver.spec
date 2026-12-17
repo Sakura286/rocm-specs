@@ -28,7 +28,6 @@ BuildOption(prep):  -n hipsolver
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 # Use distribution LAPACK for the CPU geev fallback; do not clone OpenBLAS.
 BuildOption(conf):  -DHIPSOLVER_INTERNAL_LAPACK_BUILD=OFF
@@ -46,16 +45,11 @@ BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  cmake(rocblas)
-BuildRequires:  rocblas-devel >= 7.14.1
 BuildRequires:  cmake(rocsolver)
-BuildRequires:  rocsolver-devel >= 7.14.1
 BuildRequires:  cmake(rocsparse)
-BuildRequires:  rocsparse-devel >= 7.14.1
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  gcc-fortran
 BuildRequires:  lapack-devel >= 3.7
@@ -68,7 +62,6 @@ BuildRequires:  rocm-llvm-macros
 %if %{with test}
 BuildRequires:  cmake(GTest)
 BuildRequires:  cmake(hipsparse)
-BuildRequires:  hipsparse-devel >= 7.14.1
 BuildRequires:  pkgconfig(openblas)
 %endif
 
@@ -102,15 +95,7 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %{_description}
 %endif
 
-%build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-
 %conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %install -a

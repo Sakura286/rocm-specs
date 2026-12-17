@@ -13,7 +13,7 @@ Summary:        AMD GPU assembly intermediate representation and optimization to
 License:        MIT
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:81ab7041097be82df68098eeb603b2cd5c1277960ced5a5111da82c452405ebb
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/stinkytofu.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/stinkytofu.tar.gz
 Patch2000:      2000-standalone-install-layout.patch
 Patch2001:      2001-include-climits.patch
 Patch2002:      2002-isolate-parallel-parser-test-files.patch
@@ -31,7 +31,6 @@ BuildOption(check):  --output-on-failure
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  rocm-comgr-devel >= 7.14.1
 BuildRequires:  cmake(GTest)
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  ninja

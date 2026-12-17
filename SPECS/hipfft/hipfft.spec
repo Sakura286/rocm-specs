@@ -21,14 +21,13 @@ URL:            https://github.com/ROCm/rocm-libraries
 VCS:            git:https://github.com/ROCm/hipFFT.git
 License:        MIT
 #!RemoteAsset:  sha256:1f9e7e3248c635894917785e14522294a5107a30bac67764696d75687552a22e
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipfft.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipfft.tar.gz
 BuildSystem:    cmake
 
 BuildOption(prep):  -n hipfft
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON
@@ -42,16 +41,11 @@ BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
 BuildRequires:  cmake(GTest)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hiprand)
-BuildRequires:  hiprand-devel >= 7.14.1
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  cmake(rocfft)
-BuildRequires:  rocfft-devel >= 7.14.1
 BuildRequires:  cmake(rocrand)
-BuildRequires:  rocrand-devel >= 7.14.1
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
@@ -85,15 +79,7 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %description    test
 %{_description}
 
-%build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-
 %conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %install -a

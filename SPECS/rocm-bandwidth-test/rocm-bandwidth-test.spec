@@ -25,7 +25,6 @@ BuildSystem:    cmake
 BuildOption(prep):  -n rocm_bandwidth_test-rocm-%{version}
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
@@ -47,8 +46,8 @@ BuildOption(conf):  -DUSE_LOCAL_CLI11=ON
 BuildRequires:  make
 BuildRequires:  gcc-c++
 BuildRequires:  cmake
-BuildRequires:  rocr-runtime-devel >= 7.14.1
-BuildRequires:  rocm-hip-devel >= 7.14.1
+BuildRequires:  cmake(hsa-runtime64)
+BuildRequires:  cmake(hip) >= 7.14.1
 BuildRequires:  rocm-cmake >= 7.14.1
 BuildRequires:  rocm-llvm-macros
 BuildRequires:  clang(major) = %{llvm_maj_ver}
@@ -81,16 +80,10 @@ addition to this, you can also query the system topology in
 terms of memory pools and their agents.
 
 %conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export ROCM_PATH=%{_prefix}
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export ROCM_PATH=%{_prefix}
 export PATH=%{rocmllvm_bindir}:$PATH
 

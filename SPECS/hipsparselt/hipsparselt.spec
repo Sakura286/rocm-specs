@@ -22,9 +22,9 @@ Summary:        A SPARSE marshaling library
 License:        MIT
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:472546ac05a81e32d99c83c645651081c9b2cabbc3c31503cd76caa163acebd6
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipsparselt.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipsparselt.tar.gz
 #!RemoteAsset:  sha256:96c8233f9b4232d8208987232aa11e1f164ad5f97eca94a0f43f0916f8d59ae2
-Source1:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipblaslt.tar.gz
+Source1:        %{url}/releases/download/therock-%{version}/hipblaslt.tar.gz
 # Patches applied to the bundled hipBLASLt kernel generator.
 Source2:        0001-hipblaslt-tensilelite-use-system-paths.patch
 Source3:        0001-hipblaslt-find-origami-package.patch
@@ -38,7 +38,6 @@ BuildSystem:    cmake
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
-BuildOption(conf):  -DCMAKE_HIP_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 %if %{with test}
@@ -73,19 +72,13 @@ BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hipsparse)
-BuildRequires:  hipsparse-devel >= 7.14.1
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  cmake(stinkytofu)
-BuildRequires:  stinkytofu-devel >= 7.14.1
 BuildRequires:  cmake(origami)
-BuildRequires:  rocm-origami-devel >= 7.14.1
 BuildRequires:  cmake(rocm_smi)
 BuildRequires:  cmake(rocsparse)
-BuildRequires:  rocsparse-devel >= 7.14.1
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  gcc-fortran
 BuildRequires:  lld(major) = %{llvm_maj_ver}
@@ -159,15 +152,9 @@ find tensilelite -type f -name "*.py" -exec sed -i 's/amdclang++/clang++/g; s/am
 cd ..
 
 %conf -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %build -p
-# Also cover hipcc launched directly by generated kernel build scripts.
-export HIPCC_COMPILE_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
-export HIPCC_LINK_FLAGS_APPEND="--target=%{_target_cpu}-openruyi-linux-gnu"
 export PATH=%{rocmllvm_bindir}:$PATH
 export TENSILE_ROCM_ASSEMBLER_PATH=%{rocmllvm_bindir}/clang++
 export TENSILE_ROCM_OFFLOAD_BUNDLER_PATH=%{rocmllvm_bindir}/clang-offload-bundler
