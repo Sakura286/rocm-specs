@@ -34,13 +34,9 @@ URL:            https://github.com/ROCm/rocm-systems
 Source0:        %{url}/releases/download/therock-%{version}/rccl.tar.gz
 BuildSystem:    cmake
 
-# Forward CMAKE_CXX_COMPILER_TARGET to custom HIP commands in DeviceLinker.cmake.
-Patch2000:      2000-forward-host-target-to-device-linker.patch
 # Guard x86-only <cpuid.h>, __get_cpuid(), and DMI BIOS checks for non-x86 hosts (e.g. riscv64).
 Patch2001:      2001-guard-x86-cpuid-diagnostics.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
 BuildOption(conf):  -DEXPLICIT_ROCM_VERSION=%{version}
