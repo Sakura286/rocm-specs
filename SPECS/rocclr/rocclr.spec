@@ -146,6 +146,12 @@ sed -i -e 's@cmake_minimum_required(VERSION 3.3)@cmake_minimum_required(VERSION 
 # TODO send upstream a patch, libhip should be installed with cmake's 'TARGETS'
 chmod 755 %{buildroot}%{_libdir}/lib*.so*
 
+# Clang 23 uses prefix/lib before CMake can load the HIP language targets.
+%if "%{_libdir}" != "%{_prefix}/lib"
+mkdir -p %{buildroot}%{_prefix}/lib
+ln -s ../%{_lib}/libamdhip64.so %{buildroot}%{_prefix}/lib/libamdhip64.so
+%endif
+
 # Unnecessary file and is not FHS compliant:
 rm %{buildroot}%{_libdir}/.hipInfo
 
@@ -166,6 +172,9 @@ rm -f %{buildroot}%{_prefix}/share/doc/hip/LICENSE.md
 %{_datadir}/hip
 
 %files -n rocm-hip-devel
+%if "%{_libdir}" != "%{_prefix}/lib"
+%{_prefix}/lib/libamdhip64.so
+%endif
 %{_libdir}/libamdhip64.so
 %{_libdir}/libhiprtc.so
 %{_libdir}/libhiprtc-builtins.so
