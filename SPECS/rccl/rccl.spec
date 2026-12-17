@@ -34,6 +34,11 @@ URL:            https://github.com/ROCm/rocm-systems
 Source0:        %{url}/releases/download/therock-%{version}/rccl.tar.gz
 BuildSystem:    cmake
 
+# Forward CMAKE_CXX_COMPILER_TARGET to custom HIP commands in DeviceLinker.cmake.
+Patch2000:      2000-forward-host-target-to-device-linker.patch
+# Guard x86-only <cpuid.h>, __get_cpuid(), and DMI BIOS checks for non-x86 hosts (e.g. riscv64).
+Patch2001:      2001-guard-x86-cpuid-diagnostics.patch
+
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
@@ -64,6 +69,7 @@ BuildRequires:  ninja
 BuildRequires:  pkgconfig(python3)
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-llvm-macros
+BuildRequires:  roctracer-devel
 
 Requires:       %{name}-data = %{version}-%{release}
 
@@ -85,20 +91,13 @@ best performance, small operations can be either batched into
 larger operations or aggregated through the API.
 }
 
-%patchlist
-2000-forward-host-target-to-device-linker.patch
-2001-fix-host-header-dependencies.patch
-2002-include-map-for-network-vendor-table.patch
-2003-keep-nvtx-noop-implementations-when-disabled.patch
-2004-guard-x86-cpuid-diagnostics.patch
-
 %description
 %{_description}
 
 %package        devel
 Summary:        Headers and libraries for %{name}
-Requires:       %{name}%{?_isa} = %{version}-%{release}
 Provides:       rccl-devel = %{version}-%{release}
+Requires:       %{name}%{?_isa} = %{version}-%{release}
 
 %description    devel
 Headers and libraries for %{name}
@@ -125,7 +124,8 @@ sed -i -e 's@set(CMAKE_INSTALL_LIBDIR@#set(CMAKE_INSTALL_LIBDIR@' cmake/Dependen
 sed -i -e 's@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16")@target_link_options(rccl PRIVATE "SHELL:-Xoffload-linker -mllvm=-amdgpu-s-branch-bits=15" "SHELL:-Xoffload-linker -mllvm=-amdgpu-long-branch-factor=2" "SHELL:-Xoffload-linker -mllvm=-amdgpu-kernarg-preload-count=16" "SHELL:-Xoffload-linker --lto-partitions=%{lto_partitions}" "SHELL:-Xoffload-linker --verbose")@' CMakeLists.txt
 
 %conf -p
-# The toolchain is reloaded by CMake compiler probes.
+# CMake reloads RCCL's toolchain-linux.cmake during compiler probes (try_compile)
+# without forwarding -DROCM_PATH; export ROCM_PATH so it does not fall back to /opt/rocm.
 export ROCM_PATH=%{_prefix}
 export PATH=%{rocmllvm_bindir}:$PATH
 
