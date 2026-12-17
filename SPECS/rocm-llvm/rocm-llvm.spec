@@ -130,7 +130,8 @@ Requires:       compiler-rt%{llvm_maj_ver}
 Requires:       lld%{llvm_maj_ver}
 Requires:       llvm%{llvm_maj_ver}
 Requires:       rocm-device-libs = %{version}-%{release}
-Suggests:       rocminfo
+# hipcc invokes rocm_agent_enumerator when no GPU target is specified.
+Requires:       rocminfo
 
 %description -n hipcc
 hipcc is a compiler driver utility that will call clang or nvcc, depending on
