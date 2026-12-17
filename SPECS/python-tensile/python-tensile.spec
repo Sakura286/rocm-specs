@@ -14,18 +14,19 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        Tool for creating benchmark-driven backend libraries for GEMMs
 License:        MIT
-URL:            https://github.com/ROCm/Tensile
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:ab722d21fbc2d36c36999cb86a50956afb3a45d0e85e4073ddf9687d4f7cfac7
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/tensile.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/%{srcname}.tar.gz
 BuildArch:      noarch
 BuildSystem:    pyproject
-
-BuildOption(prep):  -n tensile
 
 BuildOption(install):  -l %{upstreamname}
 
 BuildRequires:  pyproject-rpm-macros
 BuildRequires:  pkgconfig(python3)
+
+Provides:       python3-%{srcname} = %{version}-%{release}
+%python_provide python3-%{srcname}
 
 Requires:       cmake-filesystem
 Requires:       hipcc
@@ -33,18 +34,19 @@ Requires:       rocminfo
 Requires:       python3dist(msgpack)
 Requires:       python3dist(pyyaml)
 
-Provides:       python3-%{srcname} = %{version}-%{release}
-%python_provide python3-%{srcname}
-
 %patchlist
-0001-fix-python-shebang.patch
-0002-fix-tensile-get-path.patch
-0004-ignore-asm-cap-cache.patch
+# Use /usr/bin/python3 in script shebangs
+2000-fix-python-shebang.patch
+# Invoke TensileGetPath from PATH instead of Tensile_PREFIX/bin
+2001-fix-tensile-get-path.patch
+# Ignore cached assembler capabilities when using system LLVM
+2002-ignore-asm-cap-cache.patch
 # no bundled clang is used on openRuyi
-0005-no-amdclang-when-rocm-llvm-is-unbundled.patch
+2003-no-amdclang-when-rocm-llvm-is-unbundled.patch
 # /opt is not used on openRuyi packaging
-0006-use-system-path-instead-of-default.patch
-2000-support-true16-register-syntax.patch
+2004-use-system-path-instead-of-default.patch
+# Detect and emit true16 destination operands for half conversion on newer LLVM
+2005-support-true16-register-syntax.patch
 
 %description
 Tensile is a tool for creating benchmark-driven backend libraries for GEMMs,
