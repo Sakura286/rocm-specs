@@ -23,7 +23,6 @@ License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:21465c535ac5a05dcb3d4adf4f505962b436a748a61218bdcba9bcfc1ce7b4e5
 Source0:        %{url}/releases/download/therock-%{version}/rocrand.tar.gz
-Patch0:         0001-rocrand_mtgp32-include-stdio-h.patch
 BuildSystem:    cmake
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
