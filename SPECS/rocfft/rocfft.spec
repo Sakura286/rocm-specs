@@ -27,20 +27,12 @@ BuildSystem:    cmake
 
 # Include GNUInstallDirs in CMakeLists.txt for standard install directories
 Patch2000:      2000-cmake-use-gnu-installdirs.patch
-# Use the legacy HIP driver on riscv64 with Clang 23 to keep LP64D ABI
-Patch2001:      2001-use-legacy-hip-driver-for-riscv-rdc.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON
 BuildOption(conf):  -DROCFFT_BUILD_OFFLINE_TUNER=OFF
 BuildOption(conf):  -DROCFFT_KERNEL_CACHE_ENABLE=OFF
-# LLVM's OpenMP runtime is packaged under the native system target.
-BuildOption(conf):  -DOpenMP_CXX_FLAGS=-fopenmp=libomp
-BuildOption(conf):  -DOpenMP_CXX_LIB_NAMES=omp
-BuildOption(conf):  -DOpenMP_omp_LIBRARY=%{_libdir}/llvm%{llvm_maj_ver}/lib/%{_target_platform}/libomp.so
 BuildOption(conf):  -DSQLITE_USE_SYSTEM_PACKAGE=ON
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
