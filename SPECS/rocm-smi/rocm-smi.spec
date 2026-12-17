@@ -37,6 +37,9 @@ BuildRequires:  pkgconfig(gtest)
 %endif
 BuildRequires:  pkgconfig(libdrm)
 
+# Loaded at runtime for GPU product names.
+Requires:       libdrm%{?_isa}
+
 %description
 The ROCm System Management Interface Library, or ROCm SMI library, is part of
 the Radeon Open Compute ROCm software stack . It is a C library for Linux that
@@ -62,6 +65,9 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep -a
+# Use the runtime SONAME, as the unversioned link belongs to libdrm-devel.
+sed -i 's/"libdrm_amdgpu[.]so"/"libdrm_amdgpu.so.1"/' src/rocm_smi.cc
+
 # Don't change default C FLAGS and CXX FLAGS:
 sed -i '/CMAKE_C.*_FLAGS/d' CMakeLists.txt
 
