@@ -20,7 +20,7 @@ Summary:        Direct-to-GPU file I/O library for ROCm
 License:        MIT
 URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:3a6ae6ef43378d2d6dab797d777e51f06bbfcf60c0d84577d1dfdcea116ece66
-Source0:        %{url}/releases/download/therock-%{version}/hipfile.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/%{name}.tar.gz
 BuildSystem:    cmake
 
 BuildOption(conf):  -G Ninja
@@ -34,9 +34,12 @@ BuildOption(conf):  -DCMAKE_INSTALL_LIBDIR=%{_lib}
 # (rocm-core removes it); pass both explicitly.
 BuildOption(conf):  -DROCM_PATH=%{_prefix}
 BuildOption(conf):  -DROCM_VERSION=%{rocm_version}
-# The 7.14.1 option is AIS_INSTALL_EXAMPLES (renamed HIPFILE_* in 10.2).
 BuildOption(conf):  -DAIS_INSTALL_EXAMPLES=OFF
 BuildOption(conf):  -DBUILD_TESTING=%{?with_test:ON}%{!?with_test:OFF}
+# Override hip-lang::device's trailing --rtlib=compiler-rt (which looks
+# under <target>-gnu while compiler-rt is installed under <target>).
+BuildOption(conf):  -DCMAKE_HIP_STANDARD_LIBRARIES=-rtlib=libgcc
+BuildOption(conf):  -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_HIP_STANDARD_LIBRARIES
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
@@ -56,9 +59,8 @@ BuildRequires:  rocm-llvm-macros
 BuildRequires:  cmake(GTest)
 %endif
 
-# ais-check is an env-python3 script; rpmbuild only auto-requires
-# /usr/bin/env for it (observed on the ROCm 10 hipfile RPM), so
-# declare the interpreter explicitly.
+# ais-check uses #!/usr/bin/env python3; rpmbuild only auto-requires
+# /usr/bin/env, so declare the interpreter explicitly.
 Requires:       python3
 
 %global _description %{expand:
@@ -66,8 +68,6 @@ hipFile is AMD's Infinity Storage library that provides direct-to-GPU
 I/O for the ROCm platform. The library provides C APIs for synchronous,
 asynchronous, and batch I/O operations, and automatically falls back to
 POSIX I/O when operations are unable to use the direct-to-GPU path.
-PyTorch links hipfile as hip::hipfile for its GDS (GPUDirect Storage)
-support on ROCm.
 }
 
 %description
@@ -83,28 +83,9 @@ Requires:       cmake(hip)
 
 %conf -p
 export PATH=%{rocmllvm_bindir}:$PATH
-# project(... LANGUAGES HIP) reads ROCM_PATH from the environment.
 export ROCM_PATH=%{_prefix}
-export HIP_PATH=%{_prefix}
-# HIPFLAGS reaches CMake HIP compiler-id detection. The full host
-# triple lets LLVM 23 bundle device code; -no-hip-rt avoids clang's
-# implicit <prefix>/lib lookup for libamdhip64, which the hip-lang
-# imported target already links explicitly from lib64. LLVM 23 device
-# bitcode lives in <resource-dir>/lib/amdgcn/bitcode, and compiler-rt
-# is installed under %{_target_platform} (no -gnu env), so alias both
-# through a build-local resource dir for the real ID/ABI probes and
-# device-code linking; no --gcc-triple is needed on LLVM 23.
-export _hip_resource_dir="$(%{rocmllvm_bindir}/clang -print-resource-dir)"
-export _hip_resource_farm="%{_builddir}/hip-resource-dir"
-mkdir -p "$_hip_resource_farm/lib"
-ln -sfn "$_hip_resource_dir/include" "$_hip_resource_farm/include"
-ln -sfn "$_hip_resource_dir/lib/amdgcn" "$_hip_resource_farm/lib/amdgcn"
-ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
-    "$_hip_resource_farm/lib/%{_target_platform}"
-ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
-    "$_hip_resource_farm/lib/%{_target_platform}-gnu"
-export HIP_DEVICE_LIB_PATH="$_hip_resource_farm/lib/amdgcn/bitcode"
-export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu -no-hip-rt -resource-dir=$_hip_resource_farm --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH $HIPFLAGS"
+# Pass full host triple for LLVM 23 device bundling.
+export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu $HIPFLAGS"
 
 %install -a
 rm -f %{buildroot}%{_datadir}/doc/%{name}/LICENSE.md
@@ -115,8 +96,8 @@ rm -f %{buildroot}%{_datadir}/doc/%{name}/LICENSE.md
 %endif
 
 %files
-%doc README.md
 %license LICENSE.md
+%doc README.md
 %{_bindir}/ais-check
 %{_bindir}/ais-stats
 %{_libdir}/libhipfile.so.0{,.*}
