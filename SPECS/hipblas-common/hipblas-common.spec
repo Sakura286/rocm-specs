@@ -12,13 +12,11 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        Common files shared by hipBLAS and hipBLASLt
 License:        MIT
-URL:            https://github.com/ROCm/hipBLAS-common
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:b35b7e4e2532aec9dabb0c263516423a7f69b7e4ef7d05e535a18a84234c46b0
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipblas-common.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/%{name}.tar.gz
 BuildArch:      noarch
 BuildSystem:    cmake
-
-BuildOption(prep):  -n hipblas-common
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
