@@ -11,6 +11,7 @@
 %global rocm_release 7.14
 %global rocm_patch 1
 %global rocm_version %{rocm_release}.%{rocm_patch}
+%global llvm_maj_ver 23
 
 #Image support is x86 only
 %ifarch x86_64
@@ -26,21 +27,15 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm Runtime Library
 License:        NCSA
-URL:            https://github.com/ROCm/ROCR-Runtime
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:7ed4d0fbbab7498302533675f4f7107748d739d14162c3ff4ce3c2df95fc1313
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/rocr-runtime.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocr-runtime.tar.gz
 BuildSystem:    cmake
 
-Patch0:         0001-Add-riscv64-support.patch
-Patch1:         0002-Replace-fence-instructions-for-riscv64.patch
-# The new SDMA reservation loops also need a portable CPU pause.
-Patch2:         2000-port-sdma-spin-loops-to-riscv.patch
-# Shader sub-builds only invoke the clang driver and llvm-objcopy, so
-# locate those tools directly instead of loading the Clang/LLVM CMake
-# packages (their static-archive checks force the *-static packages
-# via the *-devel dependencies). The already disabled kfdtest stays
-# disabled and would need the static archives restored if re-enabled.
-Patch3:         2001-use-clang-driver-without-clang-package.patch
+# Add riscv64 support (pause hint, fence/cache flush instructions, glibc address calculation)
+Patch2000:      2000-Add-riscv64-support.patch
+# Locate clang and llvm-objcopy directly so shader builds do not require LLVM/Clang static libs
+Patch2001:      2001-use-clang-driver-without-clang-package.patch
 
 BuildOption(prep):  -n rocr-runtime
 
@@ -49,11 +44,11 @@ BuildOption(conf):  -DCMAKE_SHARED_LINKER_FLAGS=-ldrm_amdgpu
 BuildOption(conf):  -DINCLUDE_PATH_COMPATIBILITY=OFF
 BuildOption(conf):  -DCMAKE_PROGRAM_PATH=%{rocmllvm_bindir}
 
-BuildRequires:  clang23
+BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  libstdc++-devel
-BuildRequires:  lld23
-BuildRequires:  llvm23
+BuildRequires:  lld(major) = %{llvm_maj_ver}
+BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  pkgconfig(numa)
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libelf)
