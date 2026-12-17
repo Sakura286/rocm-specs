@@ -1,4 +1,4 @@
-# Use the versioned system compiler, while retaining HIP_CLANG_PATH overrides.
+# Point hipcc to the versioned system Clang while preserving HIP_CLANG_PATH.
 LLVM_BINDIR=`%{bundle_prefix}/bin/llvm-config --bindir`
 if [ ! -x "${LLVM_BINDIR}/clang++" ]; then
     echo "Something wrong with llvm-config"
@@ -6,12 +6,12 @@ if [ ! -x "${LLVM_BINDIR}/clang++" ]; then
 fi
 sed -i "s@hipClangPath /= \"lib/llvm/bin\"@hipClangPath = \"${LLVM_BINDIR}\"@" amd/hipcc/src/hipBin_amd.h
 
-# The packaged device libraries live in the system Clang resource directory.
+# Point hipcc to device libraries in the system Clang resource directory.
 sed -i 's@amdgcnBitcode = roccmPath@amdgcnBitcode = "%{amd_device_libs_prefix}/"@' amd/hipcc/src/hipBin_amd.h
 
-# CMP0053 OLD is only needed on Windows and was removed in CMake 4.
+# CMP0053 OLD is Windows-only and was removed in CMake 4.
 sed -i 's/cmake_policy(SET CMP0053 OLD)/cmake_policy(SET CMP0053 NEW)/' amd/device-libs/cmake/OCL.cmake
 
-# Set the default runtime directory for hipcc; environment overrides still work.
+# Configure hipcc's default multilib directory and host target triple.
 sed -i 's|@HIP_LIBDIR@|%{_libdir}|g' amd/hipcc/src/hipBin_amd.h
 sed -i 's|@HIP_HOST_TARGET@|%{_target_cpu}-openruyi-linux-gnu|g' amd/hipcc/src/hipBin_amd.h

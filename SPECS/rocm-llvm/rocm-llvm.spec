@@ -74,15 +74,13 @@ BuildRequires:  rocm-cmake >= %{rocm_release}
 1000-device-libs-add-msad-target-features.patch
 # https://github.com/ROCm/llvm-project/commit/24eca41ad5e52a7ee6ca272f04b181507b7c0adb
 1001-device-libs-handle-alias-type-diagnostics.patch
-# Use system libc++ headers and omit an AMD-only Clang option.
+# Adapt standalone COMGR build to system LLVM 23 and installed libc++ headers.
 2000-comgr-support-system-llvm.patch
-# Link the multilib HIP runtime instead of assuming prefix/lib.
+# Resolve the HIP runtime under %%{_libdir} instead of Clang's hardcoded prefix/lib.
 2001-hipcc-use-distribution-runtime-directory.patch
-# LLVM 23 bundling requires the GNU environment field in the host target.
+# Pass a full host target triple so LLVM 23's offload bundler sees the GNU env field.
 2002-hipcc-default-to-complete-host-target.patch
-# Avoid loading the full Clang CMake package (static archives via
-# clang-static): COMGR and device-libs only need the clang-cpp dylib
-# and the clang driver. This drops clang-static from the buildroot.
+# Use clang-cpp dylib and clang driver without find_package(Clang) / clang-static.
 2003-comgr-device-libs-use-clang-dylib-without-clang-package.patch
 
 %description
@@ -156,13 +154,10 @@ fi
 ls | grep -xv "amd" | xargs rm -r
 
 install -pm 755 %{SOURCE1} prep.sh
-sed -i -e 's@%%{_prefix}@%{_prefix}@' prep.sh
-sed -i -e 's@%%{_lib}@%{_lib}@' prep.sh
 sed -i -e 's@%%{_libdir}@%{_libdir}@' prep.sh
 sed -i -e 's@%%{_target_cpu}@%{_target_cpu}@' prep.sh
 sed -i -e 's@%%{amd_device_libs_prefix}@%{amd_device_libs_prefix}@' prep.sh
 sed -i -e 's@%%{bundle_prefix}@%{bundle_prefix}@' prep.sh
-sed -i -e 's@%%{llvm_maj_ver}@%{llvm_maj_ver}@' prep.sh
 if grep -q '%%{' prep.sh; then
     echo 'Unexpanded RPM macro in hipcc preparation script' >&2
     exit 1
