@@ -26,8 +26,6 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/hipsparse.tar.gz
 BuildSystem:    cmake
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
@@ -39,10 +37,6 @@ BuildOption(conf):  -DHIPSPARSE_BUILD_TESTING=ON
 %else
 BuildOption(conf):  -DHIPSPARSE_BUILD_TESTING=OFF
 %endif
-# LLVM OpenMP is installed under the native system target.
-BuildOption(conf):  -DOpenMP_CXX_FLAGS=-fopenmp=libomp
-BuildOption(conf):  -DOpenMP_CXX_LIB_NAMES=omp
-BuildOption(conf):  -DOpenMP_omp_LIBRARY=%{_libdir}/llvm%{llvm_maj_ver}/lib/%{_target_platform}/libomp.so
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 
