@@ -17,18 +17,14 @@ Release:        %autorelease
 Summary:        Convert CUDA to HIP
 License:        MIT
 URL:            https://github.com/ROCm/HIPIFY
-#!RemoteAsset:  sha256:6adf9be7745f72990ee844451702d8ee54f9cbbd5d229ae9f1a1b2cb377ddda0
-Source0:        https://github.com/ROCm/HIPIFY/archive/6acec7751d2b2bfe162dba9efdcf7c16efb27bd8/HIPIFY-6acec7751d2b2bfe162dba9efdcf7c16efb27bd8.tar.gz
+#!RemoteAsset:  sha256:0d6d373a9d2bbc55fd4ef01aacef482dfe26eff66a09a1192e4dd8fadb4435fd
+Source0:        %{url}/archive/therock-%{version}.tar.gz
 BuildSystem:    cmake
 
-# Use the distribution LLVM layout.
-Patch0:         0001-prepare-hipify-cmake.patch
-# Link the Clang shared library without importing unused static targets.
-Patch1:         0002-use-clang-cpp-without-clang-package.patch
-# Use the resource headers supplied by clang-libs.
-Patch2:         0003-find-distribution-clang-resources.patch
-
-BuildOption(prep):  -n HIPIFY-6acec7751d2b2bfe162dba9efdcf7c16efb27bd8
+# Link against the system LLVM and Clang shared libraries without clang-static.
+Patch2000:      2000-use-system-llvm-and-clang-dylib.patch
+# Use the resource headers supplied by system clang-libs.
+Patch2001:      2001-locate-system-clang-resource-dir.patch
 
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
