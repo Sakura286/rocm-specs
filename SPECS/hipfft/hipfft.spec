@@ -42,16 +42,17 @@ BuildRequires:  cmake(GTest)
 BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hiprand)
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  cmake(rocfft)
 BuildRequires:  cmake(rocrand)
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
 BuildRequires:  pkgconfig(fftw3)
+BuildRequires:  rocfft-devel >= %{rocm_version}
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
+Requires:       rocfft%{?_isa} >= %{rocm_version}
 
 %global _description %{expand:
 hipFFT is a FFT marshalling library. Currently, hipFFT supports either
@@ -65,7 +66,7 @@ require the client to change, regardless of the chosen backend.
 %package        devel
 Summary:        The hipFFT development package
 Requires:       %{name}%{?_isa} = %{version}-%{release}
-Requires:       cmake(rocfft)
+Requires:       rocfft-devel%{?_isa} >= %{rocm_version}
 
 %description    devel
 The hipFFT development package.
