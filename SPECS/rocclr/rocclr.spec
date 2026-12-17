@@ -89,6 +89,8 @@ portable applications for AMD and NVIDIA GPUs from the same source code.
 
 %package     -n rocm-hip-devel
 Summary:        ROCm HIP development package
+# Native Clang and CMake also need the wrapper when an older hipcc is installed.
+Requires:       clang%{llvm_maj_ver}-linker-wrapper%{?_isa}
 Requires:       rocm-hip = %{version}-%{release}
 Requires:       rocm-comgr-devel
 Requires:       rocr-runtime-devel >= %{rocm_release}
