@@ -12,12 +12,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        A utility to get the ROCm release version
 License:        MIT
-URL:            https://github.com/ROCm/rocm-core
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:bd4fa9162282136a897c616141b9e37a63edec754bae9666d3c88b3fbe0bc7a0
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/rocm-core.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocm-core.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocm-core
 
 BuildOption(conf):  -DROCM_VERSION=%{version}
 
