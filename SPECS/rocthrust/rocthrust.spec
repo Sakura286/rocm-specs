@@ -18,7 +18,6 @@ Name:           rocthrust
 Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm Thrust library
-URL:            https://github.com/ROCm/rocm-libraries
 # All files are Apache 2.0 with some exceptions:
 # ./cmake contains only files under MIT
 # ./internal/benchmark/*.py are dual licensed Apache 2.0 and Boost 1.0
@@ -28,6 +27,7 @@ URL:            https://github.com/ROCm/rocm-libraries
 # ./thrust/detail/allocator/allocator_traits.h is dual Apache 2.0 and MIT
 # ./thrust/detail/complex contains BSD 2 clause licensed headers
 License:        Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:63808be10cf288fdea5ce088926e9776f0dc9a65e86bd96860308ce6ebe6338d
 Source0:        %{url}/releases/download/therock-%{version}/rocthrust.tar.gz
 BuildSystem:    cmake
