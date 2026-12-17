@@ -22,8 +22,12 @@ Summary:        HIP random number generator
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:174dbab0cacdfd6a12b357ef76dc5cb77b558f2fec24b3e62c00e8ed8aaa25f7
-Source0:        %{url}/releases/download/therock-%{version}/hiprand.tar.gz
+Source:         %{url}/releases/download/therock-%{version}/hiprand.tar.gz
 BuildSystem:    cmake
+
+# Disable RPATH
+# https://github.com/ROCm-Developer-Tools/hipamd/issues/22
+Patch2000:      2000-drop-install-rpath.patch
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
@@ -50,11 +54,6 @@ BuildRequires:  ninja
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
-
-%patchlist
-# Disable RPATH
-# https://github.com/ROCm-Developer-Tools/hipamd/issues/22
-2000-drop-install-rpath.patch
 
 %global _description %{expand:
 hipRAND is a RAND marshalling library, with multiple supported backends. It
