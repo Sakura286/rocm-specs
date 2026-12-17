@@ -44,16 +44,14 @@ BuildOption(conf):  -DHIPBLASLT_ENABLE_CLIENT=OFF
 %endif
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
-BuildOption(conf):  -DHIPBLASLT_ENABLE_HIPBLAS_DIRECT=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_MARKER=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_OPENMP=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_ROCROLLER=OFF
 BuildOption(conf):  -DHIPBLASLT_ENABLE_SAMPLES=OFF
 BuildOption(conf):  -DTensile_LIBRARY_FORMAT=msgpack
 BuildOption(conf):  -DTensile_VERBOSE=1
-BuildOption(conf):  -DHIPBLASLT_BUNDLE_PYTHON_DEPS=ON
+# mxDataGenerator is not packaged and only used by clients/tests.
 BuildOption(conf):  -DHIPBLASLT_ENABLE_MXDATAGENERATOR=OFF
-BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
 BuildOption(conf):  -Dnanobind_ROOT=%(python3 -m nanobind --cmake_dir)
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
@@ -80,13 +78,13 @@ BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  pkgconfig(python3)
 BuildRequires:  pkgconfig(zlib)
 # https://github.com/ROCm/hipBLASLt/issues/1734
+BuildRequires:  python3dist(msgpack)
+BuildRequires:  python3dist(joblib)
+BuildRequires:  python3dist(nanobind)
 BuildRequires:  python3dist(numpy)
 BuildRequires:  python3dist(packaging)
-BuildRequires:  python3dist(msgpack)
-BuildRequires:  python3dist(nanobind)
-BuildRequires:  python3dist(setuptools)
 BuildRequires:  python3dist(pyyaml)
-BuildRequires:  python3dist(joblib)
+BuildRequires:  python3dist(setuptools)
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
@@ -100,6 +98,14 @@ BuildRequires:  cmake(GMock)
 BuildRequires:  cmake(GTest)
 %endif
 
+%global _description %{expand:
+hipBLASLt is a library that provides general matrix-matrix
+operations. It has a flexible API that extends functionalities
+beyond a traditional BLAS library, such as adding flexibility
+to matrix data layouts, input types, compute types, and
+algorithmic implementations and heuristics.
+}
+
 %patchlist
 # Patch from Fedora, change hard coded vendor paths
 1000-hipblaslt-tensilelite-use-system-paths.patch
@@ -109,19 +115,14 @@ BuildRequires:  cmake(GTest)
 2001-hipblaslt-tensilelite-use-system-nanobind.patch
 # Heartbeat during tensilelite ParallelMap2 kernel generation: without periodic
 # output the silent phase trips OBS's logidlelimit and times out on slow workers
-# (riscv64 emulation). Same fix as mainline rocm-specs hipblaslt.
+# (riscv64 emulation).
 2002-tensilelite-add-heartbeat-during-parallel-map.patch
+# Use StinkyTofu conversion sources installed by stinkytofu-devel instead of
+# assuming a rocm-libraries monorepo checkout.
 2003-use-installed-stinkytofu-conversion-sources.patch
-2005-rocisa-default-half-conversions-to-low-half.patch
-2007-render-scalar-half-operands-for-llvm23.patch
-
-%global _description %{expand:
-hipBLASLt is a library that provides general matrix-matrix
-operations. It has a flexible API that extends functionalities
-beyond a traditional BLAS library, such as adding flexibility
-to matrix data layouts, input types, compute types, and
-algorithmic implementations and heuristics.
-}
+# Workaround for LLVM 23 strict real-true16 assembly syntax on gfx11/gfx12.
+# Temp fix. Retire this patch when upgrading to ROCm 10.2.
+2004-rocisa-explicit-true16-half-operands-for-llvm23.patch
 
 %description
 %{_description}
@@ -143,7 +144,7 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep -a
-# Use the system LLVM compiler names in kernel-generation tools.
+# Forcefully replace all mentions of 'amdclang' with 'clang' in the Tensile Python files
 find tensilelite -type f -name "*.py" -exec sed -i 's/amdclang++/clang++/g; s/amdclang/clang/g' {} +
 
 %conf -p

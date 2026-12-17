@@ -1,9 +1,18 @@
+From b3991aebb93bb7e80e298759fb7a85119b328a69 Mon Sep 17 00:00:00 2001
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Subject: [PATCH] Use distribution build dependencies
+Date: Thu, 17 Dec 2026 16:56:02 +0800
+Subject: [PATCH] tensilelite: use system nanobind package instead of
+ FetchContent
 
+---
+ tensilelite/rocisa/CMakeLists.txt | 8 +-------
+ 1 file changed, 1 insertion(+), 7 deletions(-)
+
+diff --git a/tensilelite/rocisa/CMakeLists.txt b/tensilelite/rocisa/CMakeLists.txt
+index 2b44eb7..acedfbf 100644
 --- a/tensilelite/rocisa/CMakeLists.txt
 +++ b/tensilelite/rocisa/CMakeLists.txt
-@@ -49,13 +49,7 @@
+@@ -49,13 +49,7 @@ if(HIPBLASLT_BUNDLE_PYTHON_DEPS OR ROCISA_STANDALONE)
          endif()
          find_package(nanobind REQUIRED CONFIG)
      else()
@@ -18,3 +27,6 @@ Subject: [PATCH] Use distribution build dependencies
          if(ROCISA_USE_STABLE_ABI)
              find_package(Python 3.12 COMPONENTS Interpreter Development.Module Development.SABIModule REQUIRED)
          endif()
+-- 
+2.53.0
+
