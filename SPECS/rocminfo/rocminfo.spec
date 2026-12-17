@@ -18,12 +18,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        %{pkg_desc}
 License:        NCSA
-URL:            https://github.com/ROCm/rocminfo
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:48b8909dfca5ef74259012875467905f676aeb2d442ab2b80ad329a1d06d0788
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/rocminfo.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocminfo.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocminfo
 
 Patch0:         0001-adjust-CMAKE_CXX_FLAGS.patch
 
@@ -32,9 +30,8 @@ BuildOption(conf):  -DROCM_DIR=%{_prefix}
 BuildRequires:  make
 BuildRequires:  clang
 BuildRequires:  cmake
+BuildRequires:  cmake(hsa-runtime64) >= 1.21
 BuildRequires:  pkgconfig(python3)
-BuildRequires:  cmake(hsa-runtime64) >= 1.0
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 
 %description
 %{pkg_desc}
