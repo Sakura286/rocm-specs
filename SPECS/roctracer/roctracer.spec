@@ -19,12 +19,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm Tracer Callback/Activity Library
 License:        MIT
-URL:            https://github.com/ROCm/roctracer
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:cd24d915f05424cb2d6204b0afd66aa4e94cb24eaa2364e6df742bcb9096de40
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/roctracer.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/roctracer.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n roctracer
 
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DGPU_TARGETS=%{rocm_gpu_list_default}
@@ -36,9 +34,7 @@ BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
 BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
