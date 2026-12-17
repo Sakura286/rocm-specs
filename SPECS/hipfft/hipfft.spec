@@ -17,9 +17,8 @@ Name:           hipfft
 Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm FFT marshalling library
-URL:            https://github.com/ROCm/rocm-libraries
-VCS:            git:https://github.com/ROCm/hipFFT.git
 License:        MIT
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:1f9e7e3248c635894917785e14522294a5107a30bac67764696d75687552a22e
 Source0:        %{url}/releases/download/therock-%{version}/hipfft.tar.gz
 BuildSystem:    cmake
