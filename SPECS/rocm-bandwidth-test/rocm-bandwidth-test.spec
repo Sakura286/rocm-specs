@@ -23,8 +23,6 @@ URL:            https://github.com/ROCm/rocm_bandwidth_test
 Source0:        %{url}/archive/rocm-%{version}.tar.gz
 BuildSystem:    cmake
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
