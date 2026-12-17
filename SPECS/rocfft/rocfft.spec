@@ -25,8 +25,10 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/rocfft.tar.gz
 BuildSystem:    cmake
 
-Patch0:         0001-cmake-use-gnu-installdirs.patch
-Patch1:         2001-use-legacy-hip-driver-for-riscv-rdc.patch
+# Include GNUInstallDirs in CMakeLists.txt for standard install directories
+Patch2000:      2000-cmake-use-gnu-installdirs.patch
+# Use the legacy HIP driver on riscv64 with Clang 23 to keep LP64D ABI
+Patch2001:      2001-use-legacy-hip-driver-for-riscv-rdc.patch
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
