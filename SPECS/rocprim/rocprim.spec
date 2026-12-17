@@ -14,12 +14,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm parallel primatives
 License:        MIT AND BSD-3-Clause
-URL:            https://github.com/ROCm/rocPRIM
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:16b4ca78e826860807cc4d41c00fd60dded305f110d6b705f32f210d7fccb1d4
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/rocprim.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/%{name}.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocprim
 
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DBUILD_TEST=OFF
@@ -36,10 +34,8 @@ BuildRequires:  clang%{llvm_maj_ver}-tools-extra-devel
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  cmake(hip)
-BuildRequires:  rocm-hip-devel >= 7.14.1
-BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocr-runtime-devel >= 7.14.1
+BuildRequires:  cmake(hip) >= %{rocm_version}
+BuildRequires:  cmake(hsa-runtime64) >= 1.21.0
 BuildRequires:  gcc-c++
 BuildRequires:  lld-devel(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
