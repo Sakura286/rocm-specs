@@ -23,8 +23,6 @@ URL:            https://github.com/ROCm/rocm-systems
 Source0:        %{url}/releases/download/therock-%{version}/hipfile.tar.gz
 BuildSystem:    cmake
 
-BuildOption(prep):  -n hipfile
-
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++

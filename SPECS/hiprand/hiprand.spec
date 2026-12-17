@@ -25,8 +25,6 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/hiprand.tar.gz
 BuildSystem:    cmake
 
-BuildOption(prep):  -n hiprand
-
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DROCRAND_FETCH_METHOD=PACKAGE

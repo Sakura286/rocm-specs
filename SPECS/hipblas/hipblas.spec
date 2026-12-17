@@ -14,12 +14,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm BLAS marshalling library
 License:        MIT
-URL:            https://github.com/ROCm/hipBLAS
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:7ff1b105e417bff52131842f7ff9bb8b1f4f95ac086374aa5ecb34d861753d13
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipblas.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipblas.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n hipblas
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra

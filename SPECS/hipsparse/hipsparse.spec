@@ -21,12 +21,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm SPARSE marshalling library
 License:        MIT
-URL:            https://github.com/ROCm/hipSPARSE
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:a12cc787fc21361f689d1cc01b0da609853a3f7e14cbc995f651ed674192dfdb
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipsparse.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipsparse.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n hipsparse
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu

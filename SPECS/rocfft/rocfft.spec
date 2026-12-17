@@ -20,12 +20,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm Fast Fourier Transforms library
 License:        MIT
-URL:            https://github.com/ROCm/rocFFT
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:80485f95e83d8773f4d401fdfd0e3ca39c10e81c5f160afbeb67ac0c7ed88340
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/rocfft.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocfft.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocfft
 
 Patch0:         0001-cmake-use-gnu-installdirs.patch
 Patch1:         2001-use-legacy-hip-driver-for-riscv-rdc.patch

@@ -29,12 +29,10 @@ Summary:        ROCm Communication Collectives Library
 #  src/include/nvtx3/nv*.h and similar
 # The URL for NVIDIA in the License.txt https://github.com/NVIDIA/NVTX is Apache-2.0
 License:        BSD-3-Clause AND MIT AND Apache-2.0
-URL:            https://github.com/ROCm/rccl
+URL:            https://github.com/ROCm/rocm-systems
 #!RemoteAsset:  sha256:63372d58033da2eae69517dd8fabb9168d271586fc83b9ab86d25adff2243142
-Source0:        https://github.com/ROCm/rocm-systems/releases/download/therock-%{version}/rccl.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rccl.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rccl
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu

@@ -19,12 +19,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        AMD's Machine Intelligence Library
 License:        MIT AND BSD-2-Clause AND Apache-2.0
-URL:            https://github.com/ROCm/MIOpen
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:afd9fe9121e3a64a8e2b8d4bc021d00e171f029c84631c576eb190fbe645fb97
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/miopen.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/miopen.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n miopen
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu

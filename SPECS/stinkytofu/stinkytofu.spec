@@ -19,7 +19,6 @@ Patch2001:      2001-include-climits.patch
 Patch2002:      2002-isolate-parallel-parser-test-files.patch
 BuildSystem:    cmake
 
-BuildOption(prep):  -n stinkytofu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DBUILD_SHARED_LIBS=ON

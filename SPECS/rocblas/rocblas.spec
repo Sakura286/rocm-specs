@@ -17,12 +17,10 @@ Summary:        BLAS implementation for ROCm
 Version:        %{rocm_version}
 Release:        %autorelease
 License:        MIT AND BSD-3-Clause
-URL:            https://github.com/ROCm/rocBLAS
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:e3407919fd358424b4298224bb160370f08fa2423ffa6c19cdaec02a69e667ba
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/rocblas.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocblas.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocblas
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu

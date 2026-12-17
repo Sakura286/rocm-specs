@@ -19,12 +19,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        ROCm SOLVER marshalling library (LAPACK)
 License:        MIT
-URL:            https://github.com/ROCm/hipSOLVER
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:dff6cad875aced2d1264709c8f0560738d2059705fd29f13262c41ab35bb5a12
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/hipsolver.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/hipsolver.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n hipsolver
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu

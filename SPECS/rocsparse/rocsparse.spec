@@ -16,12 +16,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        SPARSE implementation for ROCm
 License:        MIT
-URL:            https://github.com/ROCm/rocSPARSE
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:3b3be7502ee97ca05db8ff781b7f1b5968ee6e5dd69c8dcf5aafce1231f471fc
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/rocsparse.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocsparse.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocsparse
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu

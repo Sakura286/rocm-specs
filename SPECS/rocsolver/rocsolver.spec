@@ -19,12 +19,10 @@ Version:        %{rocm_version}
 Release:        %autorelease
 Summary:        Next generation LAPACK implementation for ROCm platform
 License:        BSD-3-Clause AND BSD-2-Clause
-URL:            https://github.com/ROCm/rocSOLVER
+URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:19190c85f15bd49c5cec6555c89dabef17f928bf78c500e32f93d41528e24fba
-Source0:        https://github.com/ROCm/rocm-libraries/releases/download/therock-%{version}/rocsolver.tar.gz
+Source0:        %{url}/releases/download/therock-%{version}/rocsolver.tar.gz
 BuildSystem:    cmake
-
-BuildOption(prep):  -n rocsolver
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
