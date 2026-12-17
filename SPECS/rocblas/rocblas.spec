@@ -13,14 +13,16 @@
 %global llvm_maj_ver 23
 
 Name:           rocblas
-Summary:        BLAS implementation for ROCm
 Version:        %{rocm_version}
 Release:        %autorelease
+Summary:        BLAS implementation for ROCm
 License:        MIT AND BSD-3-Clause
 URL:            https://github.com/ROCm/rocm-libraries
 #!RemoteAsset:  sha256:e3407919fd358424b4298224bb160370f08fa2423ffa6c19cdaec02a69e667ba
 Source0:        %{url}/releases/download/therock-%{version}/rocblas.tar.gz
 BuildSystem:    cmake
+
+Patch0:         0001-fixup-install-of-tensile-output.patch
 
 # LLVM 23's HIP bundler requires the host triple's environment field.
 BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
@@ -59,8 +61,6 @@ BuildOption(conf):  -DTensile_LAZY_LIBRARY_LOADING=ON
 BuildOption(conf):  -DTensile_ASSEMBLER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_PROGRAM_PATH=%{rocmllvm_bindir}
 
-Patch0:         0001-fixup-install-of-tensile-output.patch
-
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  cmake
@@ -76,7 +76,7 @@ BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
 BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  python3dist(tensile)
-BuildRequires:  python-tensile >= 7.14.1
+BuildRequires:  python-tensile >= %{rocm_version}
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
@@ -118,8 +118,7 @@ Requires:       diffutils
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %prep -a
-# hip::device explicitly supplies the installed compiler-rt builtins archive.
-# Keep the system default host runtime when using the complete HIP target.
+# Use the default host runtime instead of forcing compiler-rt
 sed -i 's/ --rtlib=compiler-rt//g' library/CMakeLists.txt
 sed -i -e 's@target_link_libraries( rocblas-test PRIVATE ${BLAS_LIBRARY} ${GTEST_BOTH_LIBRARIES} roc::rocblas )@target_link_libraries( rocblas-test PRIVATE cblas ${GTEST_BOTH_LIBRARIES} roc::rocblas )@' clients/gtest/CMakeLists.txt
 
