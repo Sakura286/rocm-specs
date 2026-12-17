@@ -39,8 +39,6 @@ BuildSystem:    cmake
 # hipSPARSELt library builds on non-x86 hosts like riscv64. cf. ollama PR #8129
 Patch2000:      2000-hipsparselt-guard-mf16c-to-x86.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 %if %{with test}
