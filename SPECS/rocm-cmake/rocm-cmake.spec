@@ -26,7 +26,8 @@ BuildSystem:    cmake
 
 # https://github.com/ROCm/rocm-cmake/issues/276
 Patch0:         0001-rocm-cmake-follow-cmake-install-rules.patch
-# Respect distribution multilib paths during HIP compiler probes.
+# LLVM 23's --hip-link hardcodes <prefix>/lib/libamdhip64.so, breaking target
+# probes on multilib (lib64) layouts; disable it with -no-hip-rt and link amdhip64.
 Patch1:         2000-find-multilib-runtime-for-target-probes.patch
 
 BuildRequires:  cmake
