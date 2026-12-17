@@ -36,10 +36,6 @@ BuildOption(conf):  -DROCM_PATH=%{_prefix}
 BuildOption(conf):  -DROCM_VERSION=%{rocm_version}
 BuildOption(conf):  -DAIS_INSTALL_EXAMPLES=OFF
 BuildOption(conf):  -DBUILD_TESTING=%{?with_test:ON}%{!?with_test:OFF}
-# Override hip-lang::device's trailing --rtlib=compiler-rt (which looks
-# under <target>-gnu while compiler-rt is installed under <target>).
-BuildOption(conf):  -DCMAKE_HIP_STANDARD_LIBRARIES=-rtlib=libgcc
-BuildOption(conf):  -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_HIP_STANDARD_LIBRARIES
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
@@ -84,8 +80,6 @@ Requires:       cmake(hip)
 %conf -p
 export PATH=%{rocmllvm_bindir}:$PATH
 export ROCM_PATH=%{_prefix}
-# Pass full host triple for LLVM 23 device bundling.
-export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu $HIPFLAGS"
 
 %install -a
 rm -f %{buildroot}%{_datadir}/doc/%{name}/LICENSE.md
