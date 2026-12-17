@@ -1,0 +1,35 @@
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Subject: [PATCH] libhsakmt: report an unavailable AIS ioctl to hipFile
+
+A kernel without AMDKFD_IOC_AIS_OP returns ENOTTY and leaves the request
+union untouched. Reading the input as output loses the reason and can
+even report the input handle as a byte count. Set the same output status
+as a device without AIS so hipFile can use its existing opt-in fallback.
+
+Keep the error return for HSA callers, including callers without a status
+pointer. Leave all other kernel results and short transfers unchanged.
+
+Upstream-Status: Pending
+
+--- a/libhsakmt/src/ais.c
++++ b/libhsakmt/src/ais.c
+@@ -23,6 +23,7 @@
+  * DEALINGS IN THE SOFTWARE.
+  */
+ 
++#include <errno.h>
+ #include "libhsakmt.h"
+ #include "hsakmt/linux/kfd_ioctl.h"
+ #include "fmm.h"
+@@ -65,6 +66,11 @@
+ 
+ 	args.in.handle_offset = size_offset;
+ 	ret = hsakmt_ioctl(hsakmt_primary_kfd_ctx.fd, AMDKFD_IOC_AIS_OP, &args);
++	if (ret == -1 && errno == ENOTTY) {
++		/* KFD does not implement AIS. The union still holds the input. */
++		args.out.size_copied = 0;
++		args.out.status = -ENODEV;
++	}
+ 
+ 	if (SizeCopiedInBytes)
+ 		*SizeCopiedInBytes = args.out.size_copied;

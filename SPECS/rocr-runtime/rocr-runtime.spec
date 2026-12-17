@@ -36,6 +36,8 @@ BuildSystem:    cmake
 Patch2000:      2000-Add-riscv64-support.patch
 # Locate clang and llvm-objcopy directly so shader builds do not require LLVM/Clang static libs
 Patch2001:      2001-use-clang-driver-without-clang-package.patch
+# Allow hipFile compatibility mode when the kernel lacks the KFD AIS ioctl
+Patch2002:      2002-report-missing-kfd-ais-to-hipfile.patch
 
 BuildOption(prep):  -n rocr-runtime
 
