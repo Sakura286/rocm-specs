@@ -54,8 +54,8 @@ BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libelf)
 BuildRequires:  pkgconfig(libffi)
 BuildRequires:  pkgconfig(libzstd)
-BuildRequires:  rocm-device-libs
-BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocm-device-libs >= %{rocm_version}
+BuildRequires:  rocm-llvm-macros >= %{rocm_version}
 BuildRequires:  xxd
 
 %description
