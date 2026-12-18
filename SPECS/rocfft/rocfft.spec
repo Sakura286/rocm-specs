@@ -27,6 +27,8 @@ BuildSystem:    cmake
 
 # Include GNUInstallDirs in CMakeLists.txt for standard install directories
 Patch2000:      2000-cmake-use-gnu-installdirs.patch
+# Keep the LP64D ABI for HIP RDC registration objects on RISC-V with Clang 23.
+Patch2001:      2001-use-legacy-hip-driver-for-riscv-rdc.patch
 
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
