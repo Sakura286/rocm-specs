@@ -44,7 +44,7 @@ BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-static(major) = %{llvm_maj_ver}
 BuildRequires:  perl
 BuildRequires:  pkgconfig(zlib)
-BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocm-llvm-macros >= %{rocm_version}
 
 %description
 HIPIFY is a set of tools to translate CUDA source code into portable
