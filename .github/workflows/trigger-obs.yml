@@ -1,7 +1,7 @@
 name: Trigger OBS services
 on:
   push:
-    branches: [llvm23-offload]
+    branches: [llvm23-no-abi]
   workflow_dispatch:        # 手动触发入口，测试和补触发用
     inputs:
       package:
@@ -11,7 +11,7 @@ on:
 
 jobs:
   trigger:
-    if: github.ref == 'refs/heads/llvm23-offload'
+    if: github.ref == 'refs/heads/llvm23-no-abi'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -49,7 +49,7 @@ jobs:
             fi
             code=$(curl -sS -o /tmp/resp -w "%{http_code}" -X POST \
               -H "Authorization: Token $OBS_TOKEN" \
-              "https://pickaxe.oerv.ac.cn/trigger/runservice?project=home:Sakura286:ROCm:LLVM23&package=$pkg") || code=000
+              "https://pickaxe.oerv.ac.cn/trigger/runservice?project=home:Sakura286:ROCm:LLVM23NoABI&package=$pkg") || code=000
             echo "== $pkg -> HTTP $code"; cat /tmp/resp; echo
             [ "$code" = "200" ] || rc=1
           done < /tmp/pkgs
