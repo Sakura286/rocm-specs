@@ -45,6 +45,7 @@ BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-llvm-macros
+Requires:       cmake(rocprim)
 
 %global _description %{expand:
 hipCUB is a thin header-only wrapper library on top of rocPRIM which enables
