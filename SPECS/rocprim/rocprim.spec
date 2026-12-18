@@ -52,6 +52,7 @@ for developing performant GPU-accelerated code on AMD ROCm platform.
 %package        devel
 Summary:        ROCm parallel primatives
 BuildArch:      noarch
+Requires:       cmake(hip)
 
 %description    devel
 The rocPRIM is a header-only library providing HIP parallel primitives
