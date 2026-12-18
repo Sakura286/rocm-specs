@@ -121,6 +121,8 @@ algorithmic implementations and heuristics.
 # Workaround for LLVM 23 strict real-true16 assembly syntax on gfx11/gfx12.
 # Temp fix. Retire this patch when upgrading to ROCm 10.2.
 2004-rocisa-explicit-true16-half-operands-for-llvm23.patch
+# Public headers require the HIP platform definition in C++ consumers.
+2005-hipblaslt-export-hip-host.patch
 
 %description
 %{_description}
@@ -128,6 +130,8 @@ algorithmic implementations and heuristics.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
+Requires:       cmake(hipblas-common)
 
 %description    devel
 %{_description}
