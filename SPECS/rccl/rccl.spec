@@ -94,6 +94,7 @@ larger operations or aggregated through the API.
 Summary:        Headers and libraries for %{name}
 Provides:       rccl-devel = %{version}-%{release}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
 
 %description    devel
 Headers and libraries for %{name}
