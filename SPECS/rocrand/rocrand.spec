@@ -63,6 +63,7 @@ Radeon Open Compute ROCm runtime, but it also works on CUDA enabled GPUs.
 %package        devel
 Summary:        The rocRAND development package
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
 
 %description    devel
 The rocRAND development package.
