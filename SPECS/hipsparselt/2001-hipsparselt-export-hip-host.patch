@@ -1,0 +1,28 @@
+From 9574fc31b554585210f48b5f75596cc4a0fd3f1d Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Fri, 18 Dec 2026 18:22:48 +0800
+Subject: [PATCH] hipsparselt: propagate hip::host to C++ consumers
+
+The public headers include HIP headers that require a platform
+definition. Use the HIP host target to supply it without forcing
+downstream C++ sources to compile as device code.
+---
+ library/CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/library/CMakeLists.txt b/library/CMakeLists.txt
+index 269c1c1..d00bfd4 100644
+--- a/library/CMakeLists.txt
++++ b/library/CMakeLists.txt
+@@ -76,7 +76,7 @@ if(HIPSPARSELT_ENABLE_HIP)
+                            # transitive dependency on rocsparse will be introduced.
+                            $<BUILD_INTERFACE:${HIPSPARSE_INCLUDE_DIRS}>
+     )
+-    target_link_libraries(hipsparselt PRIVATE hip::host hip::device)
++    target_link_libraries(hipsparselt PUBLIC hip::host PRIVATE hip::device)
+ endif()
+ 
+ add_subdirectory(include)
+-- 
+2.53.0
+

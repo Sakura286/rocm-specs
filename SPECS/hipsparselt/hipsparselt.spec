@@ -38,6 +38,10 @@ BuildSystem:    cmake
 # -mf16c is an x86-only clang flag (F16C intrinsics); guard it on x86 so the
 # hipSPARSELt library builds on non-x86 hosts like riscv64. cf. ollama PR #8129
 Patch2000:      2000-hipsparselt-guard-mf16c-to-x86.patch
+# Public headers require the HIP platform definition in C++ consumers.
+Patch2001:      2001-hipsparselt-export-hip-host.patch
+# HIP 7.14 FP8 storage types are not accepted by GCC.
+Patch2002:      2002-hipsparselt-avoid-unused-fp8-header-with-gcc.patch
 
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
@@ -126,6 +130,8 @@ API and supports multiple backends.
 %package        devel
 Summary:        The hipSPARSELt development package
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
+Requires:       cmake(hipsparse)
 
 %description    devel
 The hipSPARSELt development package.
