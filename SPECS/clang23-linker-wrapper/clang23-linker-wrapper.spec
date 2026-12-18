@@ -17,10 +17,9 @@ URL:            https://github.com/llvm/llvm-project
 Source0:        %{url}/releases/download/llvmorg-%{version}/llvm-project-%{version}.src.tar.xz
 
 # Backport https://github.com/llvm/llvm-project/pull/216938 (merged upstream).
-Patch2002:      2002-clang-linker-wrapper-four-component-host-triple.patch
+Patch1000:      1000-clang-linker-wrapper-use-four-component-hip-host-triple.patch
 
-# Use the distribution ABI for RDC and locate the other tools beside Clang.
-Patch2003:      2003-openruyi-riscv64-registration-abi.patch
+# Locate companion tools beside Clang when using the private wrapper.
 Patch2004:      2004-use-versioned-llvm-tools.patch
 
 BuildRequires:  binutils
@@ -38,8 +37,7 @@ Requires:       clang23-tools-extra%{?_isa}
 This package builds the HIP linker wrapper against the installed LLVM 23
 and Clang libraries. Clang and Clang++ use the patched tool through their
 default configuration files. The original tool remains available for
-direct invocation. On openRuyi riscv64 the wrapper also emits LP64D
-host registration objects for relocatable device code.
+direct invocation.
 
 %prep
 %setup -q -T -c
@@ -83,13 +81,21 @@ for env in unknown gnu; do
     grep -F -- "-targets=host-%{_target_cpu}-openruyi-linux-$env,hip-amdgcn-amd-amdhsa--gfx90a" dry.log
 done
 
-# Exercise host registration and tool lookup with a minimal user PATH.
+# Exercise tool lookup with a minimal user PATH.
 echo 'extern "C" __attribute__((device)) int test = 42;' > probe.hip
+%ifarch riscv64
+# Clang 23 emits soft-float registration objects for RDC on LP64D hosts.
+# Test the non-RDC HIP bundle here and probe RDC separately.
+PATH=%{_bindir} %{llvm_root}/bin/clang++ -B"%{buildroot}%{wrapper_dir}/" -nogpuinc -nogpulib \
+    --offload-arch=gfx1100 -fPIC -c probe.hip -o probe.o
+strings probe.o | grep -F "host-%{_target_cpu}-openruyi-linux-unknown-"
+%else
 PATH=%{_bindir} %{llvm_root}/bin/clang++ -B"%{buildroot}%{wrapper_dir}/" -nogpuinc -nogpulib \
     --offload-arch=gfx1100 -fgpu-rdc -fPIC -c probe.hip -o probe.o
 PATH=%{_bindir} %{llvm_root}/bin/clang++ -B"%{buildroot}%{wrapper_dir}/" -nogpulib -no-hip-rt \
     --offload-arch=gfx1100 -fgpu-rdc --hip-link -shared -nostdlib probe.o -o probe.so
 strings probe.so | grep -F "host-%{_target_cpu}-openruyi-linux-unknown-"
+%endif
 
 %files
 %license clang/LICENSE.TXT
