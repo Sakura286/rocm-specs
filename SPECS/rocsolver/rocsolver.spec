@@ -73,6 +73,7 @@ of LAPACK functionality on the ROCm platform.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(rocblas)
 
 %description    devel
 %{summary}
