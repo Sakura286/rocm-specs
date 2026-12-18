@@ -127,6 +127,8 @@ Requires:       clang%{llvm_maj_ver}
 Requires:       clang%{llvm_maj_ver}-linker-wrapper%{?_isa}
 Requires:       clang%{llvm_maj_ver}-tools-extra
 Requires:       compiler-rt%{llvm_maj_ver}
+# Clang needs GCC startup objects and libgcc for host linking.
+Requires:       gcc
 Requires:       lld%{llvm_maj_ver}
 Requires:       llvm%{llvm_maj_ver}
 Requires:       rocm-device-libs = %{version}-%{release}
