@@ -15,6 +15,7 @@ hipsparselt
 miopen
 python-joblib
 python-tensile
+python-torch
 rccl
 rocblas
 rocclr
