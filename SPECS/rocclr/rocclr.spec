@@ -70,6 +70,8 @@ BuildRequires:  python3dist(cppheaderparser)
 BuildRequires:  rocm-llvm-macros
 
 %patchlist
+# https://github.com/ROCm/rocm-systems/pull/15766
+1000-fix-gcc-fp6-storage-sizes.patch
 # Add riscv64 support
 2001-fix-riscv64-abi.patch
 2002-add-lp64d-target-to-llvm-mc.patch
