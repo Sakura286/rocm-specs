@@ -40,8 +40,6 @@ BuildSystem:    cmake
 Patch2000:      2000-hipsparselt-guard-mf16c-to-x86.patch
 # Public headers require the HIP platform definition in C++ consumers.
 Patch2001:      2001-hipsparselt-export-hip-host.patch
-# HIP 7.14 FP8 storage types are not accepted by GCC.
-Patch2002:      2002-hipsparselt-avoid-unused-fp8-header-with-gcc.patch
 
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
