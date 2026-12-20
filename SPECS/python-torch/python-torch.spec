@@ -518,6 +518,8 @@ export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 
 export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/lib/amdgcn/bitcode"
 export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+# Avoid implicit HIP runtime linking during CMake compiler identification.
+export CMAKE_ARGS="${CMAKE_ARGS:-} -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c"
 
 export CMAKE_NO_SYSTEM_FROM_IMPORTED=ON
 %endif
@@ -543,6 +545,8 @@ export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/lib/amdgcn/bitcode"
 export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+# Avoid implicit HIP runtime linking during CMake compiler identification.
+export CMAKE_ARGS="${CMAKE_ARGS:-} -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c"
 %endif
 
 %install -a
