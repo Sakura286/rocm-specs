@@ -50,7 +50,6 @@ Source0:        %{url}/archive/refs/tags/therock-%{version}.tar.gz
 Source1:        rocm-llvm.prep.in
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
-BuildRequires:  clang%{llvm_maj_ver}-linker-wrapper
 BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
 BuildRequires:  cmake
 BuildRequires:  fdupes
@@ -124,7 +123,6 @@ The AMD Code Object Manager (Comgr) development package.
 %package     -n hipcc
 Summary:        HIP compiler driver
 Requires:       clang%{llvm_maj_ver}
-Requires:       clang%{llvm_maj_ver}-linker-wrapper%{?_isa}
 Requires:       clang%{llvm_maj_ver}-tools-extra
 Requires:       compiler-rt%{llvm_maj_ver}
 # Clang needs GCC startup objects and libgcc for host linking.
