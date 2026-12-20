@@ -45,18 +45,12 @@ BuildOption(conf):  -DBUILD_TESTING=OFF
 # Disable optional backends(CK) not yet packaged
 BuildOption(conf):  -DMIOPEN_USE_COMPOSABLEKERNEL=OFF
 BuildOption(conf):  -DMIOPEN_USE_MLIR=OFF
-%ifarch riscv64
-# This project omits hipBLASLt on riscv64. Keep rocBLAS as the GEMM backend.
-BuildOption(conf):  -DMIOPEN_USE_HIPBLASLT=OFF
-%endif
 
 BuildRequires:  boost-devel
 BuildRequires:  cmake
 BuildRequires:  cmake(amd_comgr)
 BuildRequires:  cmake(hip) >= %{rocm_version}
-%ifnarch riscv64
 BuildRequires:  cmake(hipblaslt)
-%endif
 BuildRequires:  cmake(hsa-runtime64)
 BuildRequires:  cmake(rocblas)
 BuildRequires:  cmake(rocrand)
