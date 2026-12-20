@@ -27,6 +27,8 @@ BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
+# Probe Clang before hip-lang supplies the lib64 runtime path.
+BuildOption(conf):  -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
 BuildOption(conf):  -DCMAKE_HIP_ARCHITECTURES=%{rocm_gpu_list_default}
 BuildOption(conf):  -DCMAKE_INSTALL_LIBDIR=%{_lib}
 # Upstream defaults ROCM_PATH to /opt/rocm and otherwise reads
