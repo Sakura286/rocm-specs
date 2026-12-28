@@ -145,6 +145,8 @@ Requires:       util-linux
 %if %{with rocm}
 # LLVM 23 requires a half-register destination on gfx11 and gfx12.
 2007-ROCm-use-HIP-float-to-half.patch
+# Match the LLVM 23 wave32 BF16 WMMA builtin signature.
+2008-ROCm-bit-cast-RDNA3-BF16-WMMA-inputs.patch
 %endif
 
 %description

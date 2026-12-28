@@ -1,0 +1,24 @@
+From 87c6481353cdfb1636079933d6b553984e575332 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 00:40:56 +0800
+Subject: [PATCH] ROCm: Bit-cast RDNA3 BF16 fragments for the LLVM 23 WMMA
+ builtin
+
+Clang 23 takes two 16-lane short vectors for the wave32 BF16 WMMA
+instruction. Reinterpret each fragment without converting the elements,
+as in rdna_attn_common.cuh. Leave FP16 and the FP32 accumulator intact.
+---
+ csrc/rocm/q_gemm_rdna3_wmma.cu | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/csrc/rocm/q_gemm_rdna3_wmma.cu b/csrc/rocm/q_gemm_rdna3_wmma.cu
+index 116feeb..c4e08ae 100644
+--- a/csrc/rocm/q_gemm_rdna3_wmma.cu
++++ b/csrc/rocm/q_gemm_rdna3_wmma.cu
+@@ -302,3 +302,5 @@ __device__ __forceinline__ v8fp32 wmma_mma(v16fp16 a, v16fp16 b, v8fp32 c) {
+ __device__ __forceinline__ v8fp32 wmma_mma(v16bf16 a, v16bf16 b, v8fp32 c) {
+-  return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a, b, c);
++  using s16 = short __attribute__((ext_vector_type(16)));
++  return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(
++      __builtin_bit_cast(s16, a), __builtin_bit_cast(s16, b), c);
+ }
