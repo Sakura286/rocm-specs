@@ -23,7 +23,8 @@ BuildSystem:    pyproject
 Patch2000:      2000-python-mcp-use-static-version-and-distro-deps.patch
 
 BuildOption(install):  -l %{srcname}
-BuildOption(check):  -e 'mcp.cli*' %{srcname}
+# The v1 migration stub raises ModuleNotFoundError on every import.
+BuildOption(check):  -e 'mcp.cli*' -e mcp.server.fastmcp %{srcname}
 
 BuildRequires:  pyproject-rpm-macros
 BuildRequires:  pkgconfig(python3)
