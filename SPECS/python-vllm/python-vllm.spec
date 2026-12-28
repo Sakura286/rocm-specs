@@ -8,9 +8,9 @@
 
 %global srcname vllm
 
-%global onednn_ver 3.10
+%global onednn_ver 3.13
 
-%global llvm_maj_ver 22
+%global llvm_maj_ver 23
 
 %if "%{flavor}" == "rocm"
 %bcond rocm 1
@@ -27,14 +27,14 @@ Name:           python-%{srcname}-rocm
 %else
 Name:           python-%{srcname}
 %endif
-Version:        0.27.1
+Version:        0.36.0
 Release:        %autorelease
 Summary:        A high-throughput and memory-efficient inference and serving engine for LLMs
 License:        Apache-2.0
 URL:            https://github.com/vllm-project/vllm
-#!RemoteAsset:  sha256:eec2d54d137ac1e59cb4c39226dfee1943eefc8f4788f5821d7300d6acbdb646
+#!RemoteAsset:  sha256:bed160ade6d9683b1001be352e5c8f23a32173185044aca96a8d0f23223f369a
 Source0:        https://files.pythonhosted.org/packages/source/v/%{srcname}/%{srcname}-%{version}.tar.gz
-#!RemoteAsset:  sha256:ba5834a1fdbb6d1c1b1c065dfd789438e7aa42c03fc52d92c02af85d78d1c75c
+#!RemoteAsset:  sha256:f90a34cc3f1a5af511570d72f4437205efdf97e1d28c576418daa7ef1a34daaa
 Source1:        https://github.com/uxlfoundation/oneDNN/archive/refs/tags/v%{onednn_ver}.tar.gz
 BuildSystem:    pyproject
 
@@ -85,7 +85,7 @@ BuildRequires:  hipcc
 BuildRequires:  libstdc++-devel
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
-BuildRequires:  python-torch-rocm-devel
+BuildRequires:  python-torch-rocm-devel = 2.15.0
 BuildRequires:  rocm-cmake
 BuildRequires:  rocm-device-libs
 BuildRequires:  rocm-llvm-macros
@@ -95,20 +95,7 @@ BuildRequires:  roctracer-devel
 BuildRequires:  cmake(sleef)
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(numa)
-BuildRequires:  python-torch-devel
-%endif
-
-Requires:       ninja
-Requires:       python3dist(uvloop)
-%if %{with rocm}
-Requires:       python-torch-rocm
-Requires:       python3dist(triton)
-Requires:       amdsmi
-%else
-Requires:       python3dist(torch)
-# CPU workers run lscpu and compile Inductor kernels against the Torch headers.
-Requires:       python-torch-devel
-Requires:       util-linux
+BuildRequires:  python-torch-devel = 2.15.0
 %endif
 
 %if %{with rocm}
@@ -123,28 +110,38 @@ Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
 Conflicts:      python-%{srcname}-rocm
 %endif
 
+Requires:       ninja
+Requires:       python3dist(uvloop)
+%if %{with rocm}
+Requires:       python-torch-rocm = 2.15.0
+Requires:       python3dist(triton)
+Requires:       amdsmi
+%else
+Requires:       python3dist(torch)
+# CPU workers run lscpu and compile Inductor kernels against the Torch headers.
+Requires:       python-torch-devel = 2.15.0
+Requires:       util-linux
+%endif
+
 %patchlist
-# https://github.com/vllm-project/vllm/pull/51099
-1000-riscv-fp32vec-copy-ctors-non-explicit.patch
 %if %{with rocm}
 # https://github.com/vllm-project/vllm/pull/45916
-1001-ROCm-split-KV-paged-decode.patch
+1000-ROCm-split-KV-paged-decode.patch
 %endif
 2001-Adjust-dependencies-for-openRuyi.patch
-# Allow single-process execution when PyTorch lacks the Gloo backend
-2002-CPU-single-process-fake-distributed-backend.patch
 %if %{with rocm}
 # Define roc::hipsparselt before importing Torch's CMake targets
-2003-ROCm-hipsparselt-ordering.patch
+2002-ROCm-hipsparselt-ordering.patch
 # Build cumem_allocator with ROCm HIP
-2004-cumem_allocator-define-USE_ROCM-for-CXX-target.patch
+2003-cumem_allocator-define-USE_ROCM-for-CXX-target.patch
 # triton_kernels is an optional feature which git-clones code via network
-2005-Skip-triton_kernels-bundling-via-env.patch
+2004-Skip-triton_kernels-bundling-via-env.patch
 %else
 # Adjust CPU backend for openRuyi's OpenMP path
-2006-CPU-backend-OpenMP-path.patch
+2005-CPU-backend-OpenMP-path.patch
 %endif
-2007-allow-building-against-python-3.15.patch
+# https://github.com/vllm-project/vllm/issues/60467
+2006-allow-building-against-python-3.15.patch
 
 %description
 vLLM is a fast and easy-to-use library for LLM inference and serving, featuring
@@ -177,7 +174,7 @@ export PATH=%{rocmllvm_bindir}:$PATH
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 # Do not bundle triton_kernels into vllm/third_party
 export VLLM_SKIP_TRITON_KERNELS=1
-export CMAKE_ARGS="-DCMAKE_HIP_FLAGS=--rocm-device-lib-path=$(%{rocmllvm_bindir}/clang -print-resource-dir)/amdgcn/bitcode"
+export CMAKE_ARGS="-DCMAKE_HIP_FLAGS=--rocm-device-lib-path=$(%{rocmllvm_bindir}/clang -print-resource-dir)/lib/amdgcn/bitcode"
 %else
 export VLLM_VERSION_OVERRIDE=%{version}+cpu
 export VLLM_TARGET_DEVICE=cpu

@@ -1,19 +1,21 @@
-From 48e113a6f6aa9683e909d0ef1e6506c8b3b8c366 Mon Sep 17 00:00:00 2001
+From d0e75071f54e3acb89baad83ac369a5909c2b9fe Mon Sep 17 00:00:00 2001
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
-Date: Mon, 24 Aug 2026 12:34:33 +0800
+Date: Tue, 29 Dec 2026 00:01:47 +0800
 Subject: [PATCH] Skip triton_kernels bundling via environment
 
 Skip triton_kernels build and avoid git clone it
+
+[Backport note: Refresh the external project context for 0.36.0.]
 ---
  CMakeLists.txt |  6 +++++-
  setup.py       | 20 ++++++++++++--------
  2 files changed, 17 insertions(+), 9 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ab64323..a22a701 100644
+index cba68e8..5d9c639 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1494,7 +1494,11 @@ endif()
+@@ -1502,7 +1502,11 @@ endif()
  
  # For CUDA and HIP builds also build the triton_kernels external package.
  if(VLLM_GPU_LANG STREQUAL "CUDA" OR VLLM_GPU_LANG STREQUAL "HIP")
@@ -25,12 +27,12 @@ index ab64323..a22a701 100644
 +    endif()
  endif()
  
- # For CUDA we also build and ship some external projects.
+ # DeepGEMM and DeepSelect host code uses C++20 <format>, which libstdc++
 diff --git a/setup.py b/setup.py
-index a8817a9..14c0ff6 100644
+index 4d7a1fe..30be93a 100644
 --- a/setup.py
 +++ b/setup.py
-@@ -408,15 +408,19 @@ class cmake_build_ext(build_ext):
+@@ -426,15 +426,19 @@ class cmake_build_ext(build_ext):
              # copy vllm/third_party/triton_kernels/**/*.py from self.build_lib
              # to current directory so that they can be included in the editable
              # build
