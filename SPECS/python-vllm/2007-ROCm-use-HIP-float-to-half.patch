@@ -1,0 +1,24 @@
+From cc3e928fd221a2eb1778d4eca8fcc893fae90933 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 00:22:22 +0800
+Subject: [PATCH] ROCm: Use the HIP round-to-nearest intrinsic for float to
+ half
+
+The inline v_cvt_f16_f32 instruction uses a 32-bit destination. LLVM 23 rejects the unsuffixed VGPR on gfx11 and gfx12. Let HIP select the correct half-register and return the raw FP16 bits. This keeps the CUDA and packed paths unchanged.
+---
+ csrc/core/vec_dtypes/dtype_float16.cuh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/csrc/core/vec_dtypes/dtype_float16.cuh b/csrc/core/vec_dtypes/dtype_float16.cuh
+index 6883d52..a4f2d8e 100644
+--- a/csrc/core/vec_dtypes/dtype_float16.cuh
++++ b/csrc/core/vec_dtypes/dtype_float16.cuh
+@@ -120,7 +120,7 @@ inline __device__ uint16_t float_to_half(float f) {
+ #ifndef USE_ROCM
+   asm volatile("cvt.rn.f16.f32 %0, %1;\n" : "=h"(tmp.u16[0]) : "f"(f));
+ #else
+-  asm volatile("v_cvt_f16_f32 %0, %1;\n" : "=v"(tmp.u32) : "v"(f));
++  tmp.u16[0] = __half_as_ushort(__float2half_rn(f));
+ #endif
+   return tmp.u16[0];
+ }

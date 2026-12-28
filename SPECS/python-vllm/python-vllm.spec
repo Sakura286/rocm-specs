@@ -142,6 +142,10 @@ Requires:       util-linux
 %endif
 # https://github.com/vllm-project/vllm/issues/60467
 2006-allow-building-against-python-3.15.patch
+%if %{with rocm}
+# LLVM 23 requires a half-register destination on gfx11 and gfx12.
+2007-ROCm-use-HIP-float-to-half.patch
+%endif
 
 %description
 vLLM is a fast and easy-to-use library for LLM inference and serving, featuring
