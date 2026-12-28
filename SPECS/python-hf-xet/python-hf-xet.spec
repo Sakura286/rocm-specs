@@ -22,6 +22,8 @@ BuildSystem:    pyproject
 
 # Omit git_xet and use the system serde_with and optional profiler versions.
 Patch2000:      2000-fix-cargo-toml.patch
+# The Linux runtime needs process and network metrics only.
+Patch2001:      2001-limit-sysinfo-features.patch
 
 BuildOption(install):  hf_xet
 
@@ -190,7 +192,8 @@ BuildRequires:  crate(serde-1/derive) >= 1.0.0
 BuildRequires:  crate(serde-json-1/default) >= 1.0.0
 BuildRequires:  crate(shellexpand-3/default) >= 3.1.0
 BuildRequires:  crate(shellexpand-3/path) >= 3.1.0
-BuildRequires:  crate(sysinfo-0.39/default) >= 0.39.0
+BuildRequires:  crate(sysinfo-0.39/network) >= 0.39.0
+BuildRequires:  crate(sysinfo-0.39/system) >= 0.39.0
 BuildRequires:  crate(thiserror-2/default) >= 2.0.0
 BuildRequires:  crate(tokio-1/default) >= 1.49.0
 BuildRequires:  crate(tokio-1/io-util) >= 1.49.0
