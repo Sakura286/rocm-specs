@@ -18,6 +18,10 @@ Source0:        https://files.pythonhosted.org/packages/source/c/%{srcname}/%{py
 BuildArch:      noarch
 BuildSystem:    pyproject
 
+# Patches
+# Keep a unit stride when vLLM unpacks INT4 zero points for up to eight outputs.
+Patch2000:      2000-Handle-single-word-INT4-zero-points.patch
+
 BuildOption(install):  -l %{pypi_name}
 
 BuildRequires:  pyproject-rpm-macros
@@ -32,7 +36,8 @@ Requires:       python3dist(psutil)
 %description
 A safetensors extension to efficiently store sparse quantized tensors on disk.
 
-%prep -a
+%prep
+%autosetup -p1 -n %{pypi_name}-%{version}
 sed -i 's/setuptools_scm==8.2.0/setuptools_scm>=8.2.0/g' pyproject.toml
 
 %generate_buildrequires

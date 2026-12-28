@@ -1,0 +1,27 @@
+From 683a054aa15327689c0ffd380fd5e314621a3313 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 04:03:22 +0800
+Subject: [PATCH] Unpack single-word INT4 zero points with unit byte-view
+ stride
+
+vLLM WNA16 transposes packed zero points to unpack axis zero.
+With at most eight outputs, the resulting last dimension has
+length one. Torch 2.15 can consider it contiguous without making
+its stride one, so the dtype view fails. Append a unit-stride
+dimension to view each int32 as four bytes, preserving the word
+order and the existing byte swap on big-endian hosts.
+---
+ src/compressed_tensors/compressors/pack_quantized/helpers.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/compressed_tensors/compressors/pack_quantized/helpers.py b/src/compressed_tensors/compressors/pack_quantized/helpers.py
+index da233cb..bfa90e3 100644
+--- a/src/compressed_tensors/compressors/pack_quantized/helpers.py
++++ b/src/compressed_tensors/compressors/pack_quantized/helpers.py
+@@ -148,5 +148,5 @@ def unpack_from_int32(
+     # words. Big-endian hosts store each word's bytes in reverse order.
+     if num_bits == 4:
+-        nibbles = value.contiguous().view(torch.uint8)
++        nibbles = value.contiguous().unsqueeze(-1).view(torch.uint8)
+         # Note: only CPU devices can be big-endian
+         # https://github.com/pytorch/pytorch/blob/orig/release/2.15/torch/_tensor.py#L74
