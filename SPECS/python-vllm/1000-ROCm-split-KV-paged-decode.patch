@@ -1,4 +1,4 @@
-From b6307cb465adf9ed53f97e5ce7691913fe17a9fa Mon Sep 17 00:00:00 2001
+From 9c84a4d29d7798084a71034c39c2b46ebf659e64 Mon Sep 17 00:00:00 2001
 From: FeiYehua <31472675+feiyehua@users.noreply.github.com>
 Date: Wed, 17 Jun 2026 11:23:08 +0800
 Subject: [PATCH 1/3] [Kernel][ROCm] Qwen3.5: add split kv attention kernel for
@@ -6,19 +6,19 @@ Subject: [PATCH 1/3] [Kernel][ROCm] Qwen3.5: add split kv attention kernel for
 
 Signed-off-by: FeiYehua <31472675+feiyehua@users.noreply.github.com>
 
-[Backport note: Keep the 0.36.0 RDNA launch settings for the fallback and use that path for interleaved value caches.]
+[Backport note: Keep the 0.36.0 RDNA launch settings for the fallback and use that path for interleaved value caches. Pass the non-interleaved pack factor to the single-split and reference launches. Skip empty graph rows in both kernels and cover padding and single-split decode in tests.]
 ---
- .../attention/test_splitkv_paged_decode.py    | 274 ++++++++
- .../ops/chunked_prefill_paged_decode.py       | 591 ++++++++++++++++++
- 2 files changed, 865 insertions(+)
+ .../attention/test_splitkv_paged_decode.py    | 282 +++++++++
+ .../ops/chunked_prefill_paged_decode.py       | 592 ++++++++++++++++++
+ 2 files changed, 874 insertions(+)
  create mode 100644 tests/kernels/attention/test_splitkv_paged_decode.py
 
 diff --git a/tests/kernels/attention/test_splitkv_paged_decode.py b/tests/kernels/attention/test_splitkv_paged_decode.py
 new file mode 100644
-index 0000000..8fd16ab
+index 0000000..9a837a0
 --- /dev/null
 +++ b/tests/kernels/attention/test_splitkv_paged_decode.py
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,282 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +
@@ -120,6 +120,7 @@ index 0000000..8fd16ab
 +        query_start_len_ptr=query_start_loc,
 +        USE_SINKS=False,
 +        USE_FP8=False,
++        INTERLEAVED_V_PACK_FACTOR=0,
 +    )
 +    return output
 +
@@ -203,9 +204,12 @@ index 0000000..8fd16ab
 +    not torch.accelerator.is_available(), reason="split-KV decode test requires a GPU"
 +)
 +@pytest.mark.parametrize("block_size", [16, 32, 528])
++@pytest.mark.parametrize("splits", [1, 4])
 +@pytest.mark.parametrize(
 +    "query_lens,seq_lens",
 +    [
++        ([1, 0, 2, 0], [257, 513, 1025, 129]),
++        ([0, 0], [64, 64]),
 +        ([1, 3, 1], [257, 513, 1025]),
 +        ([1, 1, 1], [2049, 4097, 8193]),
 +        ([1, 3, 1], [8193, 12289, 16385]),
@@ -216,6 +220,7 @@ index 0000000..8fd16ab
 +@torch.inference_mode()
 +def test_paged_attention_2d_splitkv_decode_filters_prefill_queries(
 +    block_size: int,
++    splits: int,
 +    query_lens: list[int],
 +    seq_lens: list[int],
 +) -> None:
@@ -237,7 +242,7 @@ index 0000000..8fd16ab
 +    num_blocks = batch_size * num_blocks_per_seq
 +    scale = head_size**-0.5
 +
-+    query = torch.randn(sum(query_lens), num_query_heads, head_size, dtype=dtype)
++    query = torch.randn(sum(query_lens) + 1, num_query_heads, head_size, dtype=dtype)
 +    dense_key_cache = torch.randn(
 +        num_blocks, block_size, num_kv_heads, head_size, dtype=dtype
 +    )
@@ -256,7 +261,7 @@ index 0000000..8fd16ab
 +        seq_lens=seq_lens_tensor,
 +        scale=scale,
 +        output=output,
-+        actual_max_splits=4,
++        actual_max_splits=splits,
 +        max_seq_len=max_seq_len,
 +        query_start_loc=query_start_loc,
 +        filter_by_query_len=True,
@@ -280,6 +285,8 @@ index 0000000..8fd16ab
 +    # Prefill queries (query_len>1) should be untouched (still 7.0).
 +    prefill_start = 0
 +    for i, ql in enumerate(query_lens):
++        if ql == 0:
++            continue
 +        if ql > 1:
 +            torch.testing.assert_close(
 +                output[prefill_start : prefill_start + ql],
@@ -293,8 +300,9 @@ index 0000000..8fd16ab
 +                rtol=rtol,
 +            )
 +        prefill_start += ql
++    torch.testing.assert_close(output[-1], torch.full_like(output[-1], 7.0))
 diff --git a/vllm/v1/attention/ops/chunked_prefill_paged_decode.py b/vllm/v1/attention/ops/chunked_prefill_paged_decode.py
-index 597be59..27649c0 100644
+index 597be59..81003ca 100644
 --- a/vllm/v1/attention/ops/chunked_prefill_paged_decode.py
 +++ b/vllm/v1/attention/ops/chunked_prefill_paged_decode.py
 @@ -6,6 +6,7 @@
@@ -373,7 +381,7 @@ index 597be59..27649c0 100644
          # RDNA: more warps and no pipelining for large tiles; num_stages=1 also
          # avoids bad decode output on gfx12 with Triton buffer ops (#62697).
          launch_kwargs: dict[str, int] = {}
-@@ -561,3 +609,546 @@ def chunked_prefill_paged_decode(
+@@ -561,3 +609,547 @@ def chunked_prefill_paged_decode(
              SINGLE_BLOCK_TILE=single_block_tile,
              **launch_kwargs,
          )
@@ -426,7 +434,7 @@ index 597be59..27649c0 100644
 +        cur_batch_in_all_start_index = tl.load(query_start_len_ptr + seq_idx)
 +        cur_batch_in_all_stop_index = tl.load(query_start_len_ptr + seq_idx + 1)
 +        cur_batch_query_len = cur_batch_in_all_stop_index - cur_batch_in_all_start_index
-+        if cur_batch_query_len > 1:
++        if cur_batch_query_len != 1:
 +            return
 +    else:
 +        cur_batch_in_all_start_index = seq_idx
@@ -577,7 +585,7 @@ index 597be59..27649c0 100644
 +        cur_batch_in_all_start_index = tl.load(query_start_len_ptr + seq_idx)
 +        cur_batch_in_all_stop_index = tl.load(query_start_len_ptr + seq_idx + 1)
 +        cur_batch_query_len = cur_batch_in_all_stop_index - cur_batch_in_all_start_index
-+        if cur_batch_query_len > 1:
++        if cur_batch_query_len != 1:
 +            return
 +    else:
 +        cur_batch_in_all_start_index = seq_idx
@@ -836,6 +844,7 @@ index 597be59..27649c0 100644
 +            query_start_len_ptr=query_start_loc,
 +            USE_SINKS=False,
 +            USE_FP8=False,
++            INTERLEAVED_V_PACK_FACTOR=0,
 +        )
 +        return output
 +
@@ -924,7 +933,7 @@ index 597be59..27649c0 100644
 2.53.0
 
 
-From f8421fa55c14872c402370ec9eb431db5dc3d65f Mon Sep 17 00:00:00 2001
+From 2e07f12385ef129df31a1aed6ac55a8b3db4da7d Mon Sep 17 00:00:00 2001
 From: Jason Yao <wsyjh8@gmail.com>
 Date: Thu, 30 Jul 2026 08:21:59 -0400
 Subject: [PATCH 2/3] [Kernel][ROCm] Widen split-KV decode gate from gfx12x to
@@ -947,7 +956,7 @@ Signed-off-by: Jason Yao <wsyjh8@gmail.com>
  2 files changed, 9 insertions(+), 8 deletions(-)
 
 diff --git a/tests/kernels/attention/test_splitkv_paged_decode.py b/tests/kernels/attention/test_splitkv_paged_decode.py
-index 8fd16ab..a42f46a 100644
+index 9a837a0..1f7df68 100644
 --- a/tests/kernels/attention/test_splitkv_paged_decode.py
 +++ b/tests/kernels/attention/test_splitkv_paged_decode.py
 @@ -6,7 +6,7 @@ import torch
@@ -959,7 +968,7 @@ index 8fd16ab..a42f46a 100644
  from vllm.triton_utils import triton
  from vllm.utils.torch_utils import set_random_seed
  from vllm.v1.attention.ops.chunked_prefill_paged_decode import (
-@@ -104,7 +104,7 @@ def _ref_paged_decode(
+@@ -105,7 +105,7 @@ def _ref_paged_decode(
  
  
  @pytest.mark.skipif(
@@ -968,7 +977,7 @@ index 8fd16ab..a42f46a 100644
  )
  @pytest.mark.skipif(
      not torch.accelerator.is_available(), reason="split-KV decode test requires a GPU"
-@@ -176,7 +176,7 @@ def test_paged_attention_2d_splitkv_decode(
+@@ -177,7 +177,7 @@ def test_paged_attention_2d_splitkv_decode(
  
  
  @pytest.mark.skipif(
@@ -978,7 +987,7 @@ index 8fd16ab..a42f46a 100644
  @pytest.mark.skipif(
      not torch.accelerator.is_available(), reason="split-KV decode test requires a GPU"
 diff --git a/vllm/v1/attention/ops/chunked_prefill_paged_decode.py b/vllm/v1/attention/ops/chunked_prefill_paged_decode.py
-index 27649c0..456420f 100644
+index 81003ca..0df0bb7 100644
 --- a/vllm/v1/attention/ops/chunked_prefill_paged_decode.py
 +++ b/vllm/v1/attention/ops/chunked_prefill_paged_decode.py
 @@ -521,11 +521,11 @@ def chunked_prefill_paged_decode(
@@ -1012,7 +1021,7 @@ index 27649c0..456420f 100644
 2.53.0
 
 
-From d894bbd02b6d974b9fec16a740a4a6dd7862314c Mon Sep 17 00:00:00 2001
+From b2b430cd08f208d770a9ebca678ed6381e6fe38c Mon Sep 17 00:00:00 2001
 From: Jason Yao <wsyjh8@gmail.com>
 Date: Thu, 30 Jul 2026 08:22:08 -0400
 Subject: [PATCH 3/3] [Test][ROCm] Add CPU tests for the split-KV decode
