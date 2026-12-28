@@ -21,8 +21,6 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/rocsparse.tar.gz
 BuildSystem:    cmake
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DBUILD_WITH_OFFLOAD_COMPRESS=ON
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=hipcc
@@ -80,6 +78,7 @@ latest discrete GPUs.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
 
 %description    devel
 %{summary}
@@ -97,7 +96,6 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 # /usr/include/gtest/internal/gtest-port.h:273:2: error: C++ versions less than C++17 are not supported.
 # Convert the c++14 to c++17
 sed -i -e 's@set(CMAKE_CXX_STANDARD 14)@set(CMAKE_CXX_STANDARD 17)@' {,clients/}CMakeLists.txt
-
 
 %install -a
 rm -f %{buildroot}%{_prefix}/share/doc/rocsparse/LICENSE.md

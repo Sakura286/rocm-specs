@@ -57,6 +57,7 @@ for high-performance GEMM operations.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
 
 %description    devel
 %{_description}

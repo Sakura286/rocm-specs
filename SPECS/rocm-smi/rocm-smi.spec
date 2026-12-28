@@ -23,6 +23,9 @@ URL:            https://github.com/ROCm/rocm-systems
 Source0:        %{url}/releases/download/therock-%{version}/rocm-smi-lib.tar.gz
 BuildSystem:    cmake
 
+# Load libdrm_amdgpu.so.1 instead of libdrm_amdgpu.so so libdrm-devel is not needed at runtime
+Patch2000:      2000-load-libdrm-amdgpu-by-soname.patch
+
 BuildOption(conf):  -DFILE_REORG_BACKWARD_COMPATIBILITY=OFF
 BuildOption(conf):  -DCMAKE_SKIP_INSTALL_RPATH=TRUE
 BuildOption(conf):  -DBUILD_TESTS=%{?with_test:ON}%{!?with_test:OFF}
@@ -36,6 +39,9 @@ BuildRequires:  doxygen-latex >= 1.9.7
 BuildRequires:  pkgconfig(gtest)
 %endif
 BuildRequires:  pkgconfig(libdrm)
+
+# libdrm_amdgpu.so.1 is loaded dynamically via dlopen
+Requires:       libdrm%{?_isa}
 
 %description
 The ROCm System Management Interface Library, or ROCm SMI library, is part of

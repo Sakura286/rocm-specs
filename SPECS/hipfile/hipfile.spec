@@ -23,10 +23,17 @@ URL:            https://github.com/ROCm/rocm-systems
 Source0:        %{url}/releases/download/therock-%{version}/%{name}.tar.gz
 BuildSystem:    cmake
 
+# https://github.com/ROCm/rocm-systems/pull/15731
+Patch1000:      1000-hipfile-fallback-on-enotty.patch
+# https://github.com/ROCm/rocm-systems/pull/15821
+Patch1001:      1001-hipfile-disable-fastpath-on-enotty.patch
+
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
+# Probe Clang before hip-lang supplies the lib64 runtime path.
+BuildOption(conf):  -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
 BuildOption(conf):  -DCMAKE_HIP_ARCHITECTURES=%{rocm_gpu_list_default}
 BuildOption(conf):  -DCMAKE_INSTALL_LIBDIR=%{_lib}
 # Upstream defaults ROCM_PATH to /opt/rocm and otherwise reads
@@ -36,10 +43,6 @@ BuildOption(conf):  -DROCM_PATH=%{_prefix}
 BuildOption(conf):  -DROCM_VERSION=%{rocm_version}
 BuildOption(conf):  -DAIS_INSTALL_EXAMPLES=OFF
 BuildOption(conf):  -DBUILD_TESTING=%{?with_test:ON}%{!?with_test:OFF}
-# Override hip-lang::device's trailing --rtlib=compiler-rt (which looks
-# under <target>-gnu while compiler-rt is installed under <target>).
-BuildOption(conf):  -DCMAKE_HIP_STANDARD_LIBRARIES=-rtlib=libgcc
-BuildOption(conf):  -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_HIP_STANDARD_LIBRARIES
 
 BuildRequires:  clang(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
@@ -84,8 +87,6 @@ Requires:       cmake(hip)
 %conf -p
 export PATH=%{rocmllvm_bindir}:$PATH
 export ROCM_PATH=%{_prefix}
-# Pass full host triple for LLVM 23 device bundling.
-export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu $HIPFLAGS"
 
 %install -a
 rm -f %{buildroot}%{_datadir}/doc/%{name}/LICENSE.md
@@ -96,8 +97,8 @@ rm -f %{buildroot}%{_datadir}/doc/%{name}/LICENSE.md
 %endif
 
 %files
-%license LICENSE.md
 %doc README.md
+%license LICENSE.md
 %{_bindir}/ais-check
 %{_bindir}/ais-stats
 %{_libdir}/libhipfile.so.0{,.*}

@@ -24,8 +24,6 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/miopen.tar.gz
 BuildSystem:    cmake
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 # Use the declared system dependencies instead of fetching third-party sources.
 BuildOption(conf):  -DMIOPEN_STANDALONE_BUILD=OFF
@@ -88,6 +86,8 @@ Requires:       gcc-c++
 2005-use-version-header-in-cxx20.patch
 # Disable real-true16 only for gfx12 v40.6.0 Winograd FP16 kernels under LLVM 23
 2006-miopen-gfx120x-winograd-fp16-asm.patch
+# Disable real-true16 for gfx120x Fury v4.6.0 Winograd FP16 kernels under LLVM 23
+2007-gfx120x-fury-fp16-asm.patch
 
 %global _description %{expand:
 AMD's library for high performance machine learning primitives.

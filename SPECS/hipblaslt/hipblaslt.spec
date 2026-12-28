@@ -33,8 +33,6 @@ URL:            https://github.com/ROCm/rocm-libraries
 Source0:        %{url}/releases/download/therock-%{version}/hipblaslt.tar.gz
 BuildSystem:    cmake
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 %if %{with test}
 BuildOption(conf):  -DBUILD_CLIENTS_TESTS=ON
 BuildOption(conf):  -DHIPBLASLT_ENABLE_CLIENT=ON
@@ -123,6 +121,9 @@ algorithmic implementations and heuristics.
 # Workaround for LLVM 23 strict real-true16 assembly syntax on gfx11/gfx12.
 # Temp fix. Retire this patch when upgrading to ROCm 10.2.
 2004-rocisa-explicit-true16-half-operands-for-llvm23.patch
+# Export hip::host in hipblaslt-config.cmake so C++ consumers get
+# __HIP_PLATFORM_AMD__ and HIP include paths without pulling in hip::device.
+2005-hipblaslt-export-hip-host.patch
 
 %description
 %{_description}
@@ -130,6 +131,8 @@ algorithmic implementations and heuristics.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
+Requires:       cmake(hipblas-common)
 
 %description    devel
 %{_description}

@@ -29,8 +29,6 @@ Patch0:         0001-rocsolver-ninja-job-pools.patch
 # https://github.com/ROCm/rocSOLVER/pull/962
 Patch1:         0002-rocsolver-parallel-jobs.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=hipcc
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
@@ -75,6 +73,7 @@ of LAPACK functionality on the ROCm platform.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(rocblas)
 
 %description    devel
 %{summary}
@@ -88,16 +87,12 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 %{summary}
 %endif
 
-%prep -a
-# Use the default host runtime instead of forcing compiler-rt
-sed -i '/PLATFORM_ID:Linux>:--rtlib=compiler-rt/d' library/src/CMakeLists.txt
-
 %install -a
 rm -f %{buildroot}%{_prefix}/share/doc/rocsolver/LICENSE.md
 
 %files
-%license LICENSE.md
 %doc README.md
+%license LICENSE.md
 %{_libdir}/librocsolver.so.0{,.*}
 
 %files devel

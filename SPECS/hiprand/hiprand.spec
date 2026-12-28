@@ -29,8 +29,6 @@ BuildSystem:    cmake
 # https://github.com/ROCm-Developer-Tools/hipamd/issues/22
 Patch2000:      2000-drop-install-rpath.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DROCRAND_FETCH_METHOD=PACKAGE
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DCMAKE_VERBOSE_MAKEFILE=ON

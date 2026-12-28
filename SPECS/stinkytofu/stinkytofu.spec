@@ -35,7 +35,7 @@ BuildRequires:  cmake(GTest)
 BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  ninja
 BuildRequires:  rocm-cmake >= %{rocm_version}
-BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocm-llvm-macros >= %{rocm_version}
 
 %patchlist
 # Support standalone tarball builds, GNUInstallDirs layout, and exported rocISA sources
@@ -62,8 +62,8 @@ of the StinkyTofu library.
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %files
-%license LICENSE.md
 %doc README.md
+%license LICENSE.md
 %{_bindir}/stinkytofu-opt
 %{_bindir}/stinkytofu-check
 %{_bindir}/intrinsic-compiler

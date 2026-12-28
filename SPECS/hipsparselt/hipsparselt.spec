@@ -35,12 +35,14 @@ Source4:        0001-hipblaslt-tensilelite-use-system-nanobind.patch
 Source5:        0001-tensilelite-add-heartbeat-during-parallel-map.patch
 Source6:        0001-use-installed-stinkytofu-conversion-sources.patch
 BuildSystem:    cmake
+
 # -mf16c is an x86-only clang flag (F16C intrinsics); guard it on x86 so the
 # hipSPARSELt library builds on non-x86 hosts like riscv64. cf. ollama PR #8129
 Patch2000:      2000-hipsparselt-guard-mf16c-to-x86.patch
+# Link hip::host publicly so C++ consumers get __HIP_PLATFORM_AMD__ and HIP
+# include paths without pulling in hip::device.
+Patch2001:      2001-hipsparselt-export-hip-host.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/flexiblas
 BuildOption(conf):  -DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
 %if %{with test}
@@ -128,6 +130,8 @@ API and supports multiple backends.
 %package        devel
 Summary:        The hipSPARSELt development package
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(hip)
+Requires:       cmake(hipsparse)
 
 %description    devel
 The hipSPARSELt development package.

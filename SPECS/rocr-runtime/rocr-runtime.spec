@@ -32,6 +32,8 @@ URL:            https://github.com/ROCm/rocm-systems
 Source0:        %{url}/releases/download/therock-%{version}/rocr-runtime.tar.gz
 BuildSystem:    cmake
 
+# https://github.com/ROCm/rocm-systems/pull/13263
+Patch1000:      1000-hsakmt-handle-ais-ioctl-failure.patch
 # Add riscv64 support (pause hint, fence/cache flush instructions, glibc address calculation)
 Patch2000:      2000-Add-riscv64-support.patch
 # Locate clang and llvm-objcopy directly so shader builds do not require LLVM/Clang static libs
@@ -54,8 +56,8 @@ BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libelf)
 BuildRequires:  pkgconfig(libffi)
 BuildRequires:  pkgconfig(libzstd)
-BuildRequires:  rocm-device-libs
-BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocm-device-libs >= %{rocm_version}
+BuildRequires:  rocm-llvm-macros >= %{rocm_version}
 BuildRequires:  xxd
 
 %description

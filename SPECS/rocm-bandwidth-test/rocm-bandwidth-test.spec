@@ -23,8 +23,6 @@ URL:            https://github.com/ROCm/rocm_bandwidth_test
 Source0:        %{url}/archive/rocm-%{version}.tar.gz
 BuildSystem:    cmake
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -DCMAKE_C_COMPILER=%{rocmllvm_bindir}/clang
 BuildOption(conf):  -DCMAKE_CXX_COMPILER=%{rocmllvm_bindir}/clang++
 BuildOption(conf):  -DCMAKE_PREFIX_PATH=%{rocmllvm_cmakedir}/..
@@ -69,6 +67,8 @@ BuildRequires:  rocminfo
 2001-fix-system-package-version-arguments.patch
 # Fix crash/infinite loop when unloading plugin library handles on exit
 2002-unload-only-present-library-handles.patch
+# Skip non-directory plugin search paths so a file named ./plugins does not crash plugin loading
+2003-skip-nondirectory-plugin-paths.patch
 
 %description
 ROCm Bandwidth Test is designed to capture the performance
@@ -92,6 +92,9 @@ ln -s rocm_bandwidth_test %{buildroot}%{_bindir}/rocm-bandwidth-test
 %check
 # The command line parser can be checked without a GPU.
 LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}%{_bindir}/rocm_bandwidth_test --help
+# Verify plugin discovery does not crash when ./plugins is a regular file.
+mkdir plugin-path-test
+( cd plugin-path-test && touch plugins && LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}%{_bindir}/rocm_bandwidth_test plugin --list )
 
 %files
 %doc README.md

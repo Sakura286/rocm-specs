@@ -24,8 +24,6 @@ BuildSystem:    cmake
 
 Patch0:         0001-fixup-install-of-tensile-output.patch
 
-# LLVM 23's HIP bundler requires the host triple's environment field.
-BuildOption(conf):  -DCMAKE_CXX_COMPILER_TARGET=%{_target_cpu}-openruyi-linux-gnu
 BuildOption(conf):  -G Ninja
 BuildOption(conf):  -DBLAS_INCLUDE_DIR=%{_includedir}/cblas
 BuildOption(conf):  -DBLAS_LIBRARY=cblas
@@ -118,8 +116,6 @@ Requires:       diffutils
 export PATH=%{rocmllvm_bindir}:$PATH
 
 %prep -a
-# Use the default host runtime instead of forcing compiler-rt
-sed -i 's/ --rtlib=compiler-rt//g' library/CMakeLists.txt
 sed -i -e 's@target_link_libraries( rocblas-test PRIVATE ${BLAS_LIBRARY} ${GTEST_BOTH_LIBRARIES} roc::rocblas )@target_link_libraries( rocblas-test PRIVATE cblas ${GTEST_BOTH_LIBRARIES} roc::rocblas )@' clients/gtest/CMakeLists.txt
 
 # no git in this build

@@ -12,6 +12,5 @@ sed -i 's@amdgcnBitcode = roccmPath@amdgcnBitcode = "%{amd_device_libs_prefix}/"
 # CMP0053 OLD is Windows-only and was removed in CMake 4.
 sed -i 's/cmake_policy(SET CMP0053 OLD)/cmake_policy(SET CMP0053 NEW)/' amd/device-libs/cmake/OCL.cmake
 
-# Configure hipcc's default multilib directory and host target triple.
+# Configure hipcc's default multilib directory.
 sed -i 's|@HIP_LIBDIR@|%{_libdir}|g' amd/hipcc/src/hipBin_amd.h
-sed -i 's|@HIP_HOST_TARGET@|%{_target_cpu}-openruyi-linux-gnu|g' amd/hipcc/src/hipBin_amd.h

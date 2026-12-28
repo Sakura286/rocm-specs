@@ -68,6 +68,7 @@ ported to HIP/ROCm platform, which uses the rocPRIM library.
 %package        devel
 Summary:        Libraries and headers for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       cmake(rocprim)
 
 %description    devel
 %{_description}
