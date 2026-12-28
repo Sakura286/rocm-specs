@@ -175,6 +175,7 @@ export HIP_CLANG_PATH=%{rocmllvm_bindir}
 # Do not bundle triton_kernels into vllm/third_party
 export VLLM_SKIP_TRITON_KERNELS=1
 export CMAKE_ARGS="-DCMAKE_HIP_FLAGS=--rocm-device-lib-path=$(%{rocmllvm_bindir}/clang -print-resource-dir)/lib/amdgcn/bitcode"
+export CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c"
 %else
 export VLLM_VERSION_OVERRIDE=%{version}+cpu
 export VLLM_TARGET_DEVICE=cpu
