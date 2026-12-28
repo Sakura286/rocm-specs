@@ -37,7 +37,12 @@ It supports dataclasses, native date and time objects, and NumPy arrays.
 %prep -a
 # Keep the crate sources and lockfile shipped in the upstream sdist.
 mkdir bundled-licenses
-cp --parents include/cargo/*/LICENSE* bundled-licenses/
+for notice in include/cargo/*/LICENSE* include/cargo/*/COPYRIGHT* \
+    include/cargo/*/COPYING* include/cargo/*/UNLICENSE* include/cargo/*/NOTICE*; do
+    if [ -f "$notice" ]; then
+        cp --parents "$notice" bundled-licenses/
+    fi
+done
 sed -n '2,20p' include/yyjson/yyjson.h > bundled-licenses/yyjson-MIT
 
 %generate_buildrequires
