@@ -18,7 +18,7 @@
 %bcond vulkan 0
 %endif
 
-%global build_number 12977
+%global build_number 13368
 # Private libraries should not expose public ABI
 # The libllama* is CLI tools
 # The libggml-* entries are dlopen()ed backend plugins under %%{_libdir}/ggml
@@ -26,7 +26,9 @@
 %global __requires_exclude ^libllama-.*-impl\\.so
 # Exclude network/model-related, maintainer-only, and GGML_BACKEND_DL-incompatible tests
 # The dsv4 and kimi-k3 rollback tests require model files omitted from the release tarball and OBS offline builds
-# test-llama-context{,-model} need .gguf models and test-conversion-fp8/test-kv-cache-scales need python3, both absent offline
+# test-llama-context needs models from the excluded test-generate-models
+# test-llama-context-model downloads a model over the network
+# test-conversion-fp8 and test-kv-cache-scales require PyTorch and Transformers
 %global ctest_exclude_common (test-tokenizers-ggml-vocabs|test-download-model|test-thread-safety|test-state-restore-fragmented|test-recurrent-state-rollback|test-save-load-state|test-quant-type-selection|test-gguf-model-data|test-arg-parser|test-jinja-py|test-backend-ops|test-llama-archs|test-generate-models|test-recurrent-state-rollback-nemotron-h|test-recurrent-state-rollback-dsv4|test-recurrent-state-rollback-kimi-k3|test-llama-context|test-llama-context-model|test-conversion-fp8|test-kv-cache-scales)
 %if %{with rocm} || %{with vulkan}
 # GPU flavors exclude test-opt because package is built with no GPU device
@@ -46,35 +48,31 @@ Name:           llama-cpp-vulkan
 %else
 Name:           llama-cpp
 %endif
-Version:        1.1.1
+Version:        1.2.0
 Release:        %autorelease
 Summary:        LLM inference in C/C++
 License:        MIT AND Apache-2.0 AND Unlicense
 URL:            https://github.com/ggml-org/llama.cpp
 VCS:            git:https://github.com/ggml-org/llama.cpp.git
-#!RemoteAsset:  sha256:fc070bab744397dba8bff7caf1b14346ff6305418da6a456ac5b74e293e4ed7b
+#!RemoteAsset:  sha256:37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildSystem:    cmake
 
 %if %{with rocm}
-# Preserve signed Q8_1 MMQ codes and Q8_0 values on unsigned-char HIP targets
-# https://github.com/ggml-org/llama.cpp/pull/33585
-Patch1000:      1000-hip-preserve-signed-q8-values.patch
 # llama.cpp/ggml produces unstable output in riscv64 ROCm with default batch size
 Patch2000:      2000-limit-rocm-batch-size.patch
-# HIP host pass rejects __device__ warp-size function in tile::ne initializer
-Patch2001:      2001-make-warp-size-host-device.patch
 %endif
 
-# RISC-V RVV iq4_nl/mxfp4 vec_dot dropped an odd trailing block
+# Fix RISC-V RVV IQ4_NL/MXFP4 dot products dropping the last odd block
 # https://github.com/ggml-org/llama.cpp/pull/30643
-Patch2003:      2003-rvv-iq4nl-mxfp4-odd-tail.patch
+Patch2001:      2001-rvv-iq4nl-mxfp4-odd-tail.patch
 
 BuildOption(prep):  -n llama.cpp-%{version}
 BuildOption(conf):  -G Ninja
+BuildOption(conf):  -DLLAMA_BUILD_IS_DEV=OFF
 BuildOption(conf):  -DLLAMA_BUILD_NUMBER=%{build_number}
 # Source0 is an archive without .git; preserve the verified release tag commit
-BuildOption(conf):  -DLLAMA_BUILD_COMMIT=1579b02545274244eb159d204218d8dfab37baf0
+BuildOption(conf):  -DLLAMA_BUILD_COMMIT=7b923e60af99239b876f33c192b736623ab573cf
 BuildOption(conf):  -DLLAMA_BUILD_EXAMPLES=OFF
 BuildOption(conf):  -DLLAMA_TESTS_INSTALL=OFF
 # Building the Web UI downloads frontend assets
@@ -89,6 +87,7 @@ BuildOption(conf):  -DGGML_CPU_ALL_VARIANTS=ON
 %if %{with rocm}
 BuildOption(conf):  -DGGML_HIP=ON
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
+BuildOption(conf):  -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
 BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %endif
 %if %{with vulkan}
@@ -105,12 +104,9 @@ BuildRequires:  clang-devel(major) = %{llvm_maj_ver}
 BuildRequires:  clang%{llvm_maj_ver}-tools-extra
 BuildRequires:  libomp-devel(major) = %{llvm_maj_ver}
 BuildRequires:  cmake(amd_comgr)
-BuildRequires:  rocm-hip-devel >= %{rocm_version}
-BuildRequires:  cmake(hip)
-BuildRequires:  hipblas-devel >= %{rocm_version}
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hipblas)
 BuildRequires:  cmake(hsa-runtime64)
-BuildRequires:  rocblas-devel >= %{rocm_version}
 BuildRequires:  cmake(rocblas)
 BuildRequires:  compiler-rt(major) = %{llvm_maj_ver}
 BuildRequires:  hipcc
@@ -118,7 +114,7 @@ BuildRequires:  lld(major) = %{llvm_maj_ver}
 BuildRequires:  llvm(major) = %{llvm_maj_ver}
 BuildRequires:  llvm-devel(major) = %{llvm_maj_ver}
 BuildRequires:  rocm-device-libs
-BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocm-llvm-macros >= %{rocm_version}
 %else
 BuildRequires:  libomp-devel
 %endif
@@ -162,29 +158,8 @@ Headers, shared-library links, pkg-config metadata, and CMake package files for
 developing applications against llama.cpp and ggml.
 
 %prep -a
-# License files are installed by basename, so keep the vendored cpp-httplib license distinct
+# Rename cpp-httplib LICENSE to avoid colliding with top-level LICENSE
 cp vendor/cpp-httplib/LICENSE LICENSE-cpp-httplib
-
-%conf -p
-%if %{with rocm}
-# HIPFLAGS reaches CMake HIP compiler-id detection (FLAGS_INIT does not
-# take precedence over it). The full host triple lets LLVM 23 bundle
-# device code; -no-hip-rt avoids clang's implicit <prefix>/lib lookup
-# for libamdhip64, which hip-lang already links explicitly from lib64.
-# compiler-rt is installed under %{_target_platform} (no -gnu env), so
-# alias it and lib/amdgcn through a build-local resource dir for the
-# --rtlib=compiler-rt ABI probe and device-code linking.
-export _hip_resource_dir="$(%{rocmllvm_bindir}/clang -print-resource-dir)"
-export _hip_resource_farm="%{_builddir}/hip-resource-dir"
-mkdir -p "$_hip_resource_farm/lib"
-ln -sfn "$_hip_resource_dir/include" "$_hip_resource_farm/include"
-ln -sfn "$_hip_resource_dir/lib/amdgcn" "$_hip_resource_farm/lib/amdgcn"
-ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
-    "$_hip_resource_farm/lib/%{_target_platform}"
-ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
-    "$_hip_resource_farm/lib/%{_target_platform}-gnu"
-export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu -no-hip-rt -resource-dir=$_hip_resource_farm $HIPFLAGS"
-%endif
 
 %check -a
 # Smoke-test the newly built CLI

@@ -13,6 +13,7 @@
 %global toolchain clang
 
 %global miniz_version 3.0.2
+%global rocm_version 7.14.1
 
 %bcond test 1
 
@@ -24,7 +25,7 @@
 %bcond rocm 0
 %endif
 
-# MPI process group is optional. RCCL multi-node bootstraps via torchrun/TCPStore.
+# For testing distributed+rccl etc.
 # TODO: openmpi not included in openRuyi
 %bcond mpi 0
 
@@ -148,7 +149,7 @@ BuildRequires:  pkgconfig(flatbuffers)
 %if %{with rocm}
 BuildRequires:  cmake(amd_comgr)
 BuildRequires:  cmake(amd_smi)
-BuildRequires:  cmake(hip)
+BuildRequires:  cmake(hip) >= %{rocm_version}
 BuildRequires:  cmake(hipblas)
 BuildRequires:  cmake(hipblaslt)
 BuildRequires:  cmake(hipcub)
@@ -171,12 +172,17 @@ BuildRequires:  cmake(rocsolver)
 BuildRequires:  cmake(rocthrust)
 BuildRequires:  pkgconfig(magma)
 BuildRequires:  rocm-cmake
-BuildRequires:  rocm-llvm-macros
+BuildRequires:  rocm-llvm-macros >= %{rocm_version}
 BuildRequires:  roctracer-devel
 %endif
 
-# torch.compile generates C++ at runtime and uses the matching Torch headers.
-Requires:       %{name}-inductor-devel%{?_isa} = %{version}-%{release}
+# torch.compile uses Python headers and a C++ compiler (g++ by default).
+Requires:       gcc-c++
+Requires:       pkgconfig(python3)
+%ifarch x86_64
+# TorchInductor needs sleef.h to enable AVX vectorization.
+Requires:       pkgconfig(sleef)
+%endif
 Requires:       libomp
 Requires:       python3dist(dill)
 Requires:       python3dist(pyyaml)
@@ -196,26 +202,6 @@ Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
 Conflicts:      python-%{srcname}-rocm
 %endif
 
-%package inductor-devel
-Summary:        Headers and compiler dependencies for TorchInductor
-# Keep the headers in sync on downgrades without pulling in the full CMake SDK.
-Requires:       %{name}%{?_isa} = %{version}-%{release}
-Requires:       gcc-c++
-Requires:       pkgconfig(python3)
-%ifarch x86_64
-# Inductor's AVX probes silently fall back to scalar code without sleef.h.
-Requires:       pkgconfig(sleef)
-%endif
-%if %{with rocm}
-Conflicts:      python-%{srcname}-inductor-devel
-%else
-Conflicts:      python-%{srcname}-rocm-inductor-devel
-%endif
-
-%description inductor-devel
-TorchInductor compiles CPU kernels and their Python bindings at runtime.
-The headers it uses depend on the operators and the target architecture.
-
 %package devel
 Summary:        Development files for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
@@ -223,33 +209,23 @@ Requires:       cmake(concurrentqueue)
 Requires:       cmake(fmt)
 Requires:       cmake(protobuf)
 %if %{with rocm}
-# Include the exported ROCm targets and the components probed by LoadHIP.
-Requires:       cmake(amd_comgr)
 Requires:       cmake(amd_smi)
-Requires:       cmake(hip)
 Requires:       cmake(hipblas)
 Requires:       cmake(hipblaslt)
 Requires:       cmake(hipcub)
 Requires:       cmake(hipfft)
 Requires:       cmake(hipfile)
 Requires:       cmake(hiprand)
-Requires:       cmake(hiprtc)
-Requires:       cmake(hipsparse)
 Requires:       cmake(hipsparselt)
 Requires:       cmake(hipsolver)
-Requires:       cmake(hsa-runtime64)
 Requires:       cmake(miopen)
 Requires:       cmake(rccl)
-Requires:       cmake(rocblas)
-Requires:       cmake(rocprim)
-Requires:       cmake(rocrand)
-Requires:       cmake(rocsolver)
 Requires:       cmake(rocthrust)
 %endif
 
 %description devel
-CMake metadata and dependencies for building extensions against %{name}.
-The matching runtime pulls in the Torch headers.
+CMake metadata for building C++ and HIP extensions against the matching
+%{name} runtime.
 
 %if %{with test}
 %package test
@@ -294,13 +270,8 @@ validation of %{name}. This is not the complete upstream Python test suite.
 2010-gate-rvv-kernel-on-vector-target.patch
 # Drop license-files entries for unbundled third_party dirs removed in %prep
 2011-prune-unbundled-license-files.patch
-# Find the ROCm CMake packages named by the exported targets when downstream
-# projects have not enabled HIP themselves, instead of relying on LoadHIP.
-2012-caffe2config-find-hip-deps.patch
-# Set INSTALL_RPATH on the installed test_shim binary, like its siblings.
-2013-fix-test-shim-install-rpath.patch
-# Export the fmt link dependency of the public c10d headers.
-2014-export-fmt-for-install-consumers.patch
+# Set INSTALL_RPATH so test_shim finds the PyTorch shared libraries in ../lib.
+2012-set-test-shim-install-rpath.patch
 
 %description
 PyTorch is a Python package that provides two high-level features:
@@ -503,10 +474,7 @@ export USE_ROCM_CK_GEMM=OFF
 export USE_FBGEMM_GENAI=OFF
 
 export USE_MAGMA=ON
-# RCCL is NCCL's ROCm counterpart. ProcessGroupNCCL talks to it through the
-# NCCL API (hipify maps <nccl.h> to <rccl/rccl.h>). Bundled third_party/nccl
-# is CUDA-only; cmake/External/rccl.cmake requires USE_SYSTEM_NCCL and
-# find_package(rccl). MPI is not required to enable this path.
+# Build ProcessGroupNCCL against system RCCL.
 export USE_NCCL=ON
 export USE_SYSTEM_NCCL=ON
 export HIP_PATH=`hipconfig -p`
@@ -516,26 +484,10 @@ export ROCM_PATH=`hipconfig -R`
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
 
-# System clang cannot auto-detect rocm-device-libs bitcode; set both
-# HIP_DEVICE_LIB_PATH and HIPFLAGS so compiler detection and CMake
-# builds can find it under <resource-dir>/lib/amdgcn/bitcode.
-# LLVM 23 HIP bundler requires a full host triple via --target, but
-# compiler-rt is installed under %{_target_platform} (no -gnu env), so
-# alias it through a build-local resource dir. The compile-only HIP
-# compiler-ID probe yields the real Clang ID/version and keeps the
-# ABI probe linking against the aliased builtins.
-export CMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
-export _hip_resource_dir="$(%{rocmllvm_bindir}/clang -print-resource-dir)"
-export _hip_resource_farm="%{_builddir}/hip-resource-dir"
-mkdir -p "$_hip_resource_farm/lib"
-ln -sfn "$_hip_resource_dir/include" "$_hip_resource_farm/include"
-ln -sfn "$_hip_resource_dir/lib/amdgcn" "$_hip_resource_farm/lib/amdgcn"
-ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
-    "$_hip_resource_farm/lib/%{_target_platform}"
-ln -sfn "$_hip_resource_dir/lib/%{_target_platform}" \
-    "$_hip_resource_farm/lib/%{_target_platform}-gnu"
-export HIP_DEVICE_LIB_PATH="$_hip_resource_farm/lib/amdgcn/bitcode"
-export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH -resource-dir=$_hip_resource_farm"
+export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/lib/amdgcn/bitcode"
+export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+# Let CMake identify the HIP compiler without linking the HIP runtime.
+export CMAKE_ARGS="${CMAKE_ARGS:-} -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c"
 
 export CMAKE_NO_SYSTEM_FROM_IMPORTED=ON
 %endif
@@ -559,15 +511,15 @@ export ROCM_PATH=`hipconfig -R`
 # pytorch uses clang, not hipcc
 export HIP_CLANG_PATH=%{rocmllvm_bindir}
 export PYTORCH_ROCM_ARCH=%{rocm_gpu_list_default}
-# Reuse the resource-dir farm created in %build.
-export CMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c
-export _hip_resource_farm="%{_builddir}/hip-resource-dir"
-export HIP_DEVICE_LIB_PATH="$_hip_resource_farm/lib/amdgcn/bitcode"
-export HIPFLAGS="--target=%{_target_cpu}-openruyi-linux-gnu --rocm-device-lib-path=$HIP_DEVICE_LIB_PATH -resource-dir=$_hip_resource_farm"
+export HIP_DEVICE_LIB_PATH="$(%{rocmllvm_bindir}/clang -print-resource-dir)/lib/amdgcn/bitcode"
+export HIPFLAGS="--rocm-device-lib-path=$HIP_DEVICE_LIB_PATH"
+export CMAKE_ARGS="${CMAKE_ARGS:-} -DCMAKE_HIP_COMPILER_ID_TEST_FLAGS_FIRST=-c"
 %endif
 
 %install -a
-# Split runtime compilation headers from the CMake dependencies of the SDK.
+# Exclude headers and CMake files from the generated file list.
+# The main package lists headers explicitly for torch.compile.
+# The CMake files go to -devel.
 sed -i -E '\#%{python3_sitearch}/torch/(include|share/cmake)(/|$)#d' \
     %{pyproject_files}
 
@@ -588,7 +540,7 @@ sed -i \
 # Default %check only checks imports
 # Additionally run a small functional smoke against the just-built tree:
 # real matmul, autograd, a training step, a complex dot/vdot guard, and
-# (ROCm) a compile-time check that ProcessGroupNCCL/RCCL was built in
+# on ROCm builds, checks for hipFile and the RCCL backend for ProcessGroupNCCL.
 # Fedora/Debian/Arch do not run PyTorch's own test/*.py suite at build time either;
 # A smoke is enough to catch base functionality
 PYTHONPATH="%{buildroot}%{python3_sitearch}:%{buildroot}%{python3_sitelib}" \
@@ -597,16 +549,13 @@ PYTHONDONTWRITEBYTECODE=1 \
 %endif
 
 %files -f %{pyproject_files}
-%doc README.md NOTICE
-%{_bindir}/torchfrtrace
-%{_bindir}/torchrun
-
-%files inductor-devel
+%doc README.md
 %license LICENSE NOTICE
 %if %{without system_tensorpipe}
 %license third_party/tensorpipe/LICENSE.txt
 %endif
-%dir %{python3_sitearch}/torch
+%{_bindir}/torchfrtrace
+%{_bindir}/torchrun
 %{python3_sitearch}/torch/include/
 
 %files devel

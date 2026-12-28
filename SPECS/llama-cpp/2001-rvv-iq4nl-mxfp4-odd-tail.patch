@@ -1,17 +1,21 @@
+From 3e9b7952b9c92ae16024de22d9f79f7302473fd0 Mon Sep 17 00:00:00 2001
+From: inuEbisu <inuebisu@outlook.com>
+Date: Mon, 12 Oct 2026 16:55:24 +0800
 Subject: [PATCH] ggml-cpu: fix RVV IQ4_NL and MXFP4 odd-block dot products
 
 Upstream: https://github.com/ggml-org/llama.cpp/pull/30643 (pending)
-Author: inuEbisu
-Revision: 0bf2a3a8ee6f7c99aacdd269172e7624bcd72a34
-
-Handle the last unpaired block in the VLEN 128 and 256 kernels with
-RVV instructions. Include the dot product, matrix multiplication and
-flash attention regression tests. Refresh test context for v1.1.1.
-
 ---
+ ggml/src/ggml-cpu/arch/riscv/quants.c | 54 +++++++++++++++++++++++++++
+ tests/test-backend-ops.cpp            | 12 ++++++
+ tests/test-quantize-fns.cpp           | 37 ++++++++++++++++++
+ 3 files changed, 103 insertions(+)
+
+diff --git a/ggml/src/ggml-cpu/arch/riscv/quants.c b/ggml/src/ggml-cpu/arch/riscv/quants.c
+index 76cc138..4311087 100644
 --- a/ggml/src/ggml-cpu/arch/riscv/quants.c
 +++ b/ggml/src/ggml-cpu/arch/riscv/quants.c
-@@ -5528,6 +5528,19 @@
+@@ -5522,8 +5522,21 @@ static NOINLINE void ggml_vec_dot_iq4_nl_q8_0_vl128(int n, float * GGML_RESTRICT
+         sumf += ((GGML_CPU_FP16_TO_FP32(x[ib + 0].d) * GGML_CPU_FP16_TO_FP32(y[ib + 0].d) * acc1));
          sumf += ((GGML_CPU_FP16_TO_FP32(x[ib + 1].d) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
      }
 
@@ -31,7 +35,9 @@ flash attention regression tests. Refresh test context for v1.1.1.
      *s = sumf;
  }
 
-@@ -5585,6 +5598,20 @@
+ static NOINLINE void ggml_vec_dot_iq4_nl_q8_0_vl256(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+@@ -5579,8 +5592,22 @@ static NOINLINE void ggml_vec_dot_iq4_nl_q8_0_vl256(int n, float * GGML_RESTRICT
+         sumf += ((GGML_CPU_FP16_TO_FP32(x[ib + 0].d) * GGML_CPU_FP16_TO_FP32(y[ib + 0].d) * acc1));
          sumf += ((GGML_CPU_FP16_TO_FP32(x[ib + 1].d) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
      }
 
@@ -52,7 +58,9 @@ flash attention regression tests. Refresh test context for v1.1.1.
      *s = sumf;
  }
  #endif
-@@ -6519,6 +6546,19 @@
+
+@@ -6513,8 +6540,21 @@ static NOINLINE void ggml_vec_dot_mxfp4_q8_0_vl128(int n, float * GGML_RESTRICT
+         sumf += ((GGML_E8M0_TO_FP32_HALF(x[ib + 0].e) * GGML_CPU_FP16_TO_FP32(y[ib + 0].d) * acc1));
          sumf += ((GGML_E8M0_TO_FP32_HALF(x[ib + 1].e) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
      }
 
@@ -72,7 +80,9 @@ flash attention regression tests. Refresh test context for v1.1.1.
      *s = sumf;
  }
 
-@@ -6576,6 +6616,20 @@
+ static NOINLINE void ggml_vec_dot_mxfp4_q8_0_vl256(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+@@ -6570,8 +6610,22 @@ static NOINLINE void ggml_vec_dot_mxfp4_q8_0_vl256(int n, float * GGML_RESTRICT
+         sumf += ((GGML_E8M0_TO_FP32_HALF(x[ib + 0].e) * GGML_CPU_FP16_TO_FP32(y[ib + 0].d) * acc1));
          sumf += ((GGML_E8M0_TO_FP32_HALF(x[ib + 1].e) * GGML_CPU_FP16_TO_FP32(y[ib + 1].d) * acc2));
      }
 
@@ -93,9 +103,13 @@ flash attention regression tests. Refresh test context for v1.1.1.
      *s = sumf;
  }
  #endif
+
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index 1485573..d61d36a 100644
 --- a/tests/test-backend-ops.cpp
 +++ b/tests/test-backend-ops.cpp
-@@ -14272,6 +14272,12 @@
+@@ -15405,8 +15405,14 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+             test_cases.emplace_back(new test_mul_mat(type_a, type_b, 16, 1, 256, {1,  1}, {1, 1}));
          }
      }
 
@@ -108,7 +122,9 @@ flash attention regression tests. Refresh test context for v1.1.1.
      // Test IQP panel path for all grid IQ types
      for (ggml_type type_a : {GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ2_XS, GGML_TYPE_IQ2_S, GGML_TYPE_IQ3_XXS,
                               GGML_TYPE_IQ3_S, GGML_TYPE_IQ1_S, GGML_TYPE_IQ1_M, GGML_TYPE_IQ4_XS}) {
-@@ -15300,6 +15306,12 @@
+         test_cases.emplace_back(new test_mul_mat(type_a, GGML_TYPE_F32, 16, 10, 256, {1, 1}, {1, 1}));
+@@ -16522,8 +16528,14 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     test_cases.emplace_back(new test_flash_attn_ext(65, 67, 4, {1, 1}, 113, 75, true, true, 8.0f, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 0, 3));
      test_cases.emplace_back(new test_flash_attn_ext(65, 67, 4, {1, 1}, 17, 75, false, false, 0, 1.0f, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 0, 3));
      test_cases.emplace_back(new test_flash_attn_ext(65, 67, 4, {1, 1}, 113, 75, false, false, 0, 1.0f, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 0, 3));
 
@@ -121,10 +137,14 @@ flash attention regression tests. Refresh test context for v1.1.1.
      // mixed quant and Q1_0 test cases
      test_cases.emplace_back(new test_flash_attn_ext(64, 64, 4, {1, 1}, 128, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0));
      test_cases.emplace_back(new test_flash_attn_ext(64, 64, 4, {1, 1}, 128, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q4_0, GGML_TYPE_F16));
+     test_cases.emplace_back(new test_flash_attn_ext(72, 72, 4, {1, 1}, 96, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q4_0, GGML_TYPE_Q8_0));
+diff --git a/tests/test-quantize-fns.cpp b/tests/test-quantize-fns.cpp
+index 646e411..6696a45 100644
 --- a/tests/test-quantize-fns.cpp
 +++ b/tests/test-quantize-fns.cpp
-@@ -426,6 +426,42 @@
-     return num_failed;
+@@ -488,8 +488,44 @@ static int test_ptq1_0_roundtrip(bool verbose) {
+     }
+     return failed || byte_failures != 0;
  }
 
 +static int test_vec_dot_q_blocks(bool verbose) {
@@ -166,11 +186,14 @@ flash attention regression tests. Refresh test context for v1.1.1.
  int main(int argc, char * argv[]) {
      bool verbose = false;
 
-@@ -448,6 +484,7 @@
+     std::string arg;
+@@ -510,8 +546,9 @@ int main(int argc, char * argv[]) {
+
      num_failed += test_vec_dot_f32(verbose);
      num_failed += test_f8_e4m3(verbose);
      num_failed += test_vec_dot_q(verbose);
 +    num_failed += test_vec_dot_q_blocks(verbose);
      num_failed += test_quantize_imatrix_degenerate(verbose);
+     num_failed += test_ptq1_0_roundtrip(verbose);
 
      if (num_failed || verbose) {

@@ -8,9 +8,10 @@
 # do not collapse to 0.  That guard covers the CBLAS complex-dot path forced on
 # by 2001-force-cblas-complex-dot-for-openblas.patch: the references use
 # elementwise mul + sum, which do not go through the BLAS dot routine, so they
-# stay valid regardless of that path.  On a ROCm build it also asserts that
-# ProcessGroupNCCL was compiled in (RCCL is the system NCCL); that is a
-# compile-time flag check and does not need a GPU.
+# stay valid regardless of that path.
+# On ROCm builds, also check that PyTorch was built with hipFile support
+# (torch.cuda.gds) and ProcessGroupNCCL (backed by system RCCL).
+# Neither check requires a GPU.
 import torch, torch.nn as nn
 
 torch.manual_seed(0)
