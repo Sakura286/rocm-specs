@@ -147,6 +147,11 @@ Requires:       util-linux
 2007-ROCm-use-HIP-float-to-half.patch
 # Match the LLVM 23 wave32 BF16 WMMA builtin signature.
 2008-ROCm-bit-cast-RDNA3-BF16-WMMA-inputs.patch
+%else
+%ifarch x86_64
+# openRuyi Triton has triton_shared and AMD backends, but no cpu backend.
+2009-CPU-enable-standalone-x86-runner.patch
+%endif
 %endif
 
 %description
