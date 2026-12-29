@@ -1,13 +1,22 @@
-name: Trigger OBS services
+name: Trigger Buddy upgrade services
 on:
   push:
-    branches: [main]
-  workflow_dispatch:        # 手动触发入口，测试和补触发用
+    branches: [1229-buddy-upgrade]
+    paths:
+      - 'SPECS/buddy-mlir/**'
+      - 'SPECS/python-triton/**'
+      - 'SPECS/python-tilelang-ruyiai/**'
+      - 'SPECS/z3/**'
+  workflow_dispatch:
     inputs:
       package:
-        description: "Force-trigger this package (skip diff)"
-        required: false
-        default: ""
+        description: Package to refresh
+        required: true
+        type: choice
+        options: [buddy-mlir, python-triton, python-tilelang-ruyiai, z3]
+
+permissions:
+  contents: read
 
 jobs:
   trigger:
@@ -15,34 +24,33 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0    # diff 需要完整历史
-
-      - name: Determine changed packages
-        run: |
-          if [ -n "${{ github.event.inputs.package }}" ]; then
-            echo "${{ github.event.inputs.package }}" > /tmp/pkgs
-          else
-            before="${{ github.event.before }}"
-            case "$before" in
-              ""|00000000*) range="${{ github.sha }}~1..${{ github.sha }}" ;;  # 新分支首推
-              *)            range="$before..${{ github.sha }}" ;;
-            esac
-            git diff --name-only "$range" |
-              awk -F/ '$1=="SPECS" && $2 {print $2}' | sort -u > /tmp/pkgs
-          fi
-          echo "Packages to trigger:"; cat /tmp/pkgs
-
-      - name: Trigger OBS
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Refresh changed packages in BuddyUpgrade
         env:
           OBS_TOKEN: ${{ secrets.OBS_TRIGGER_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+          PACKAGE: ${{ inputs.package }}
         run: |
+          set -euo pipefail
+          if [[ -z "$PACKAGE" ]]; then
+            if [[ "$BEFORE" == 00000000* ]]; then
+              BEFORE=8b790f03f85fa1b9cbba3cb6abde67abd076c1f6
+            fi
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" -- SPECS/ |
+              cut -d/ -f2 | sort -u > "$RUNNER_TEMP/changed"
+          fi
           rc=0
-          while read -r pkg; do
-            [ -n "$pkg" ] || continue
-            code=$(curl -sS -o /tmp/resp -w "%{http_code}" -X POST \
+          for pkg in buddy-mlir python-triton python-tilelang-ruyiai z3; do
+            if [[ -n "$PACKAGE" ]]; then
+              [[ "$PACKAGE" == "$pkg" ]] || continue
+            else
+              grep -Fxq "$pkg" "$RUNNER_TEMP/changed" || continue
+            fi
+            test -f "SPECS/$pkg/$pkg.spec" || exit 1
+            echo "Refreshing $pkg"
+            curl --fail-with-body -sS -X POST \
               -H "Authorization: Token $OBS_TOKEN" \
-              "https://pickaxe.oerv.ac.cn/trigger/runservice?project=home:Sakura286:ROCm&package=$pkg")
-            echo "== $pkg -> HTTP $code"; cat /tmp/resp; echo
-            [ "$code" = "200" ] || rc=1
-          done < /tmp/pkgs
-          exit $rc
+              "https://pickaxe.oerv.ac.cn/trigger/runservice?project=home:Sakura286:ROCm:BuddyUpgrade&package=$pkg" || rc=1
+          done
+          exit "$rc"
