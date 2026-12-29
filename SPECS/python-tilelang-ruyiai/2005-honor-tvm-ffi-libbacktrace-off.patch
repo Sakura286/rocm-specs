@@ -1,0 +1,24 @@
+From 4198b3206f3440bf067d12b5a05fc009287394f9 Mon Sep 17 00:00:00 2001
+From: Yifan Xu <xuyifan@iscas.ac.cn>
+Date: Mon, 21 Sep 2026 17:48:13 +0800
+Subject: [PATCH] Honor TVM_FFI_USE_LIBBACKTRACE from the build configuration
+
+---
+ 3rdparty/tvm/cmake/config.cmake | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/3rdparty/tvm/cmake/config.cmake b/3rdparty/tvm/cmake/config.cmake
+index 37259a7..85467ee 100644
+--- a/3rdparty/tvm/cmake/config.cmake
++++ b/3rdparty/tvm/cmake/config.cmake
+@@ -345,7 +345,9 @@ set(USE_CCACHE AUTO)
+ # - ON: Build from ffi/3rdparty/libbacktrace.
+ # - OFF: Don't use libbacktrace.
+ # - /path/to/libbacktrace: Looking for the libbacktrace header and static lib from a user-provided path. Report error if not found.
+-set(TVM_FFI_USE_LIBBACKTRACE ON)
++if(NOT DEFINED TVM_FFI_USE_LIBBACKTRACE)
++  set(TVM_FFI_USE_LIBBACKTRACE ON)
++endif()
+ 
+ # Whether to install a signal handler to print a backtrace on segfault.
+ # Need to have TVM_FFI_USE_LIBBACKTRACE enabled.

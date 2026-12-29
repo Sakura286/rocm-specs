@@ -1,0 +1,27 @@
+From 3e91f9b9981aefa69efe09a419a1bedc3cb91c3b Mon Sep 17 00:00:00 2001
+From: Yifan Xu <xuyifan@iscas.ac.cn>
+Date: Mon, 21 Sep 2026 17:48:13 +0800
+Subject: [PATCH] Skip the Z3 SONAME rewrite for the system CMake package
+
+---
+ 3rdparty/tvm/CMakeLists.txt | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/3rdparty/tvm/CMakeLists.txt b/3rdparty/tvm/CMakeLists.txt
+index f620c1f..d3ae44d 100644
+--- a/3rdparty/tvm/CMakeLists.txt
++++ b/3rdparty/tvm/CMakeLists.txt
+@@ -566,7 +566,12 @@ if(USE_Z3)
+     )
+   else()
+     find_program(PATCHELF_EXECUTABLE patchelf)
+-    if (PATCHELF_EXECUTABLE)
++    # Z3_LIBRARY is only defined by the FindZ3 module used with
++    # USE_PYPI_Z3=ON; a system CMake config package (z3-devel) provides
++    # only the imported target, and the DT_NEEDED rewrite below exists
++    # for the pip z3-solver layout anyway, so skip it when there is no
++    # library path to inspect.
++    if (PATCHELF_EXECUTABLE AND Z3_LIBRARY)
+       execute_process(
+         COMMAND ${PATCHELF_EXECUTABLE} --print-soname ${Z3_LIBRARY}
+         OUTPUT_VARIABLE Z3_SONAME
