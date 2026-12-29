@@ -11,6 +11,11 @@
 
 %global llvm_maj_ver 23
 
+# Avoid exhausting memory during the host LTO link of librocsparse.
+%ifarch riscv64
+%global _lto_cflags %nil
+%endif
+
 Name:           rocsparse
 Version:        %{rocm_version}
 Release:        %autorelease
