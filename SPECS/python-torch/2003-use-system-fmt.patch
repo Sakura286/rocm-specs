@@ -1,12 +1,25 @@
+From 7ee71d76f1bb06bd06e1380aef4c98058c27e084 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 11:58:46 +0800
+Subject: [PATCH] Use system fmt for PyTorch and its native extensions
+
 Use the distro fmt CMake package instead of building PyTorch's vendored
 third_party/fmt. Keep a compatibility alias for bundled components and native
 tests which still refer to fmt::fmt-header-only.
 
+[Backport note: Match the standalone nnapi_backend fmt linkage in PyTorch 2.16.]
+---
+ aten/src/ATen/CMakeLists.txt | 10 ++++------
+ c10/CMakeLists.txt           |  2 +-
+ cmake/Dependencies.cmake     | 15 ++++++++++-----
+ torch/CMakeLists.txt         |  4 ++--
+ 4 files changed, 17 insertions(+), 14 deletions(-)
+
 diff --git a/aten/src/ATen/CMakeLists.txt b/aten/src/ATen/CMakeLists.txt
-index adf7b5e..55c2d99 100644
+index 965e96b..e543692 100644
 --- a/aten/src/ATen/CMakeLists.txt
 +++ b/aten/src/ATen/CMakeLists.txt
-@@ -585,9 +585,8 @@ endif()
+@@ -579,9 +579,8 @@ set(all_cpu_cpp ${all_cpu_cpp} ${metal_cpp})
 
  if(USE_CUDA)
    list(APPEND ATen_CUDA_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/cuda)
@@ -18,7 +31,7 @@ index adf7b5e..55c2d99 100644
    list(APPEND ATen_CUDA_CU_SRCS
      ${cuda_cu}
      ${native_cuda_cu}
-@@ -646,9 +645,8 @@ if(USE_ROCM)
+@@ -640,9 +639,8 @@ if(USE_ROCM)
      )
    endif()
 
@@ -31,10 +44,10 @@ index adf7b5e..55c2d99 100644
      list(APPEND ATen_HIP_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/native/transformers/hip/flash_attn/ck)
    endif()
 diff --git a/c10/CMakeLists.txt b/c10/CMakeLists.txt
-index bd138d2..107afc6 100644
+index 64820d1..f83799a 100644
 --- a/c10/CMakeLists.txt
 +++ b/c10/CMakeLists.txt
-@@ -92,7 +92,7 @@ if(NOT BUILD_LIBTORCHLESS)
+@@ -93,7 +93,7 @@ if(NOT BUILD_LIBTORCHLESS)
    endif()
 
    target_link_libraries(c10 PUBLIC headeronly)
@@ -44,10 +57,10 @@ index bd138d2..107afc6 100644
    target_link_libraries(c10 PRIVATE moodycamel)
 
 diff --git a/cmake/Dependencies.cmake b/cmake/Dependencies.cmake
-index 2baa187..cabef9c 100644
+index a042135..21e9fd3 100644
 --- a/cmake/Dependencies.cmake
 +++ b/cmake/Dependencies.cmake
-@@ -1636,7 +1636,13 @@ endif()
+@@ -1709,7 +1709,13 @@ find_package(ZVECTOR) # s390x simd support
  set(FMT_INSTALL ON)
  set(TEMP_BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS})
  set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libs" FORCE)
@@ -62,7 +75,7 @@ index 2baa187..cabef9c 100644
 
  # Disable compiler feature checks for `fmt`.
  #
-@@ -1645,7 +1651,7 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/third_party/fmt)
+@@ -1718,7 +1724,7 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/third_party/fmt)
  # CMAKE_CXX_FLAGS in ways that break feature checks. Since we already know
  # `fmt` is compatible with a superset of the compilers that PyTorch is, it
  # shouldn't be too bad to just disable the checks.
@@ -71,7 +84,7 @@ index 2baa187..cabef9c 100644
 
  # Keep fmt's header-only type layout stable across mixed C++ modes by forcing
  # one no_unique_address spelling for all translation units.
-@@ -1654,11 +1660,10 @@ if(MSVC AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+@@ -1727,11 +1733,10 @@ if(MSVC AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
  else()
    set(_fmt_no_unique_address "[[no_unique_address]]")
  endif()
@@ -86,7 +99,7 @@ index 2baa187..cabef9c 100644
 
  # ---[ Kineto
 diff --git a/torch/CMakeLists.txt b/torch/CMakeLists.txt
-index 23aa88d..885f831 100644
+index e5897ce..633bc04 100644
 --- a/torch/CMakeLists.txt
 +++ b/torch/CMakeLists.txt
 @@ -83,7 +83,7 @@ set(TORCH_PYTHON_LINK_LIBRARIES
@@ -98,12 +111,12 @@ index 23aa88d..885f831 100644
      ATEN_CPU_FILES_GEN_LIB)
 
  if(USE_ASAN AND TARGET Sanitizer::address)
-@@ -513,7 +513,7 @@ if(NOT ${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+@@ -575,7 +575,7 @@ if(NOT ${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
    else()
      target_link_libraries(nnapi_backend PRIVATE torch)
    endif()
--  target_link_libraries(nnapi_backend PRIVATE torch_python pybind::pybind11 fmt::fmt-header-only)
-+  target_link_libraries(nnapi_backend PRIVATE torch_python pybind::pybind11 fmt::fmt)
-   if(MSVC AND TORCH_PYTHON_LINK_OPTIONS)
-     target_link_options(nnapi_backend PRIVATE ${TORCH_PYTHON_LINK_OPTIONS})
-   endif()
+-  target_link_libraries(nnapi_backend PRIVATE fmt::fmt-header-only)
++  target_link_libraries(nnapi_backend PRIVATE fmt::fmt)
+ endif()
+
+ set(TORCH_PYTHON_COMPILE_OPTIONS ${TORCH_PYTHON_COMPILE_OPTIONS} PARENT_SCOPE)

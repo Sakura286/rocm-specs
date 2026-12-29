@@ -1,10 +1,18 @@
+From f5a00ae7535bf40294145286e5ab2d0bc6aba9da Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 11:59:28 +0800
+Subject: [PATCH] Adapt BLAS declarations to the ROCm clang ABI
+
 Adapt shared CUDA/HIP BLAS declarations to the ROCm 7.2 clang ABI.
+---
+ aten/src/ATen/cuda/CUDABlas.h | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/aten/src/ATen/cuda/CUDABlas.h b/aten/src/ATen/cuda/CUDABlas.h
-index 0295948..2d8398d 100644
+index f3d9699..8ce451d 100644
 --- a/aten/src/ATen/cuda/CUDABlas.h
 +++ b/aten/src/ATen/cuda/CUDABlas.h
-@@ -52,12 +52,12 @@ private:
+@@ -63,12 +63,12 @@ private:
  #define CUDABLAS_GEMM_DTYPE_IS_FLOAT_TYPE_AND_C_DTYPE_IS_FLOAT \
      ((std::is_same<Dtype, at::Half>::value || std::is_same<Dtype, at::BFloat16>::value) && std::is_same<C_Dtype, float>::value)
 
@@ -19,7 +27,7 @@ index 0295948..2d8398d 100644
  void gemm(CUDABLAS_GEMM_ARGTYPES_AND_C_DTYPE(Dtype, C_Dtype));
 
  template <>
-@@ -175,12 +175,12 @@ void scaled_gemm(
+@@ -261,12 +261,12 @@ void grouped_gemm(
  #define CUDABLAS_BGEMM_ARGS(Dtype) \
    transa, transb, m, n, k, alpha, a, lda, stridea, b, ldb, strideb, beta, c, ldc, stridec, num_batches
 
