@@ -74,15 +74,25 @@ Provides:       python%{python3_version}dist(z3-solver) = %{z3_major_ver}
 Provides:       python3-%{srcname}-solver
 %python_provide python3-%{srcname}-solver
 
+Requires:       %{name}-libs = %{version}-%{release}
+
 %description -n python-%{srcname}-solver
 Python bindings for the Z3 library.
 
 %prep -a
+# ctypes needs the runtime SONAME. The unversioned symlink belongs to -devel.
+sed -i "/^_ext = /s/'so'$/'so.%{z3_major_ver}'/" scripts/update_api.py
+grep -Fq "else 'so.%{z3_major_ver}'" scripts/update_api.py
+
 # fix some bugs
 # https://github.com/Z3Prover/z3/blob/3049f578a8f98a0b0992eca193afe57a73b30ca3/src/math/lp/column_info.h#L50
 sed -i 's/m_low_bound/m_lower_bound/g' src/math/lp/column_info.h
 # https://github.com/Z3Prover/z3/blob/3049f578a8f98a0b0992eca193afe57a73b30ca3/src/math/lp/static_matrix.h#L82
 sed -i 's/v\.m_matrix\.get(/v.m_matrix.get_elem(/g' src/math/lp/static_matrix.h
+
+%check
+LD_LIBRARY_PATH=%{buildroot}%{_libdir} PYTHONPATH=%{buildroot}%{python3_sitelib} \
+    %{python3} -B -c 'import z3; assert z3.Solver().check() == z3.sat'
 
 %files
 %doc README.md RELEASE_NOTES.md
