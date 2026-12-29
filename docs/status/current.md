@@ -1,5 +1,11 @@
 # ROCm 主线交接
 
+## vLLM 合并与取源 · 2026-12-29
+
+`main` 已合入 [vLLM 0.36.0 及其依赖](vllm-1228.md)的 27 个源包配方。[独立 vLLM 工程](https://build.openruyi.cn/project/show/home:Sakura286:vLLM) 继续从 `vllm-1228` 取源。后续更新这批包时需同步到该分支。
+
+本次合并跳过 CI。主线 workflow 仍向 `home:Sakura286:ROCm` 发送变更包名，该工程只接入原有的 38 个源包。
+
 ## 维护范围 · 2026-12-28
 
 [配方基线 5bc4112](https://github.com/Sakura286/rocm-specs/tree/5bc41129e82049a9e87932baeab320b745ac8d45/SPECS) 与 [OBS 主项目](https://build.openruyi.cn/project/show/home:Sakura286:ROCm) 各有 **38 个源包**，清单一致。主线为 ROCm 7.14.1、系统 LLVM 23 和 Python 3.15。各组件以自己的 SPEC 为准。

@@ -1,0 +1,21 @@
+From 15cfbfc6020e377fbca7dbe0b42da77b0519f884 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 02:25:11 +0800
+Subject: [PATCH] Limit sysinfo to network and process monitoring
+
+The runtime uses network counters, process metrics and cgroup limits.
+The unused user feature pulls in macOS OpenDirectory bindings that
+are unavailable in the Linux build repository.
+---
+ Cargo.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Cargo.toml b/Cargo.toml
+index 5eb8567..3975a77 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -105,3 +105,3 @@ smol = "2"
+ static_assertions = "1.1"
+-sysinfo = "0.39"
++sysinfo = { version = "0.39", default-features = false, features = ["network", "system"] }
+ tempfile = "3.25"

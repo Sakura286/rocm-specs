@@ -1,0 +1,69 @@
+From 795c01f54ee5a6dee4898f51bbf4eba6f51ba7a3 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 02:50:51 +0800
+Subject: [PATCH] Use the standalone CPU runner on x86 without Triton CPU
+
+openRuyi ships the triton_shared and AMD backends. Neither provides
+the cpu backend required by the Triton-based model runner. Compile
+the existing input and block-table operators into each x86 variant
+and enable their bindings. Keep the original runner when a supported
+Triton CPU backend is available.
+---
+ cmake/cpu_extension.cmake |  8 ++++++++
+ vllm/platforms/cpu.py     | 11 +----------
+ 2 files changed, 9 insertions(+), 10 deletions(-)
+
+diff --git a/cmake/cpu_extension.cmake b/cmake/cpu_extension.cmake
+index 3aab56a..0805639 100644
+--- a/cmake/cpu_extension.cmake
++++ b/cmake/cpu_extension.cmake
+@@ -609,4 +609,6 @@ if (ENABLE_X86_ISA)
+         "csrc/cpu/cpu_fused_moe.cpp"
+         "csrc/cpu/utils.cpp"
++        "csrc/cpu/block_table.cpp"
++        "csrc/cpu/input_batch.cpp"
+         "csrc/cpu/spec_decode_utils.cpp"
+         "csrc/cpu/cpu_attn.cpp"
+@@ -629,4 +631,6 @@ if (ENABLE_X86_ISA)
+         "csrc/cpu/cpu_fused_moe.cpp"
+         "csrc/cpu/utils.cpp"
++        "csrc/cpu/block_table.cpp"
++        "csrc/cpu/input_batch.cpp"
+         "csrc/cpu/spec_decode_utils.cpp"
+         "csrc/cpu/cpu_attn.cpp"
+@@ -701,4 +705,8 @@ if (ENABLE_X86_ISA)
+         WITH_SOABI
+     )
++
++    foreach(target IN ITEMS _C _C_AVX512 _C_AVX2)
++        target_compile_definitions(${target} PRIVATE VLLM_STANDALONE_CPU_MRV2)
++    endforeach()
+ else()
+     message(STATUS "CPU extension source files: ${VLLM_EXT_SRC}")
+diff --git a/vllm/platforms/cpu.py b/vllm/platforms/cpu.py
+index c6dcf6c..07eeb59 100644
+--- a/vllm/platforms/cpu.py
++++ b/vllm/platforms/cpu.py
+@@ -251,12 +251,4 @@ class CpuPlatform(Platform):
+         model_config = vllm_config.model_config
+
+-        # Import lazily: vllm.triton_utils imports vllm.platforms.current_platform,
+-        # which is still being resolved while this platform class is loading.
+-        from vllm.triton_utils import HAS_TRITON
+-
+-        # Non-x86 CPUs without Triton use the standalone CPU model runner.
+-        if cls.get_cpu_architecture() == CpuArchEnum.X86 and not HAS_TRITON:
+-            raise RuntimeError("vLLM on x86 CPUs requires Triton (triton-cpu).")
+-
+         cache_config = vllm_config.cache_config
+
+@@ -675,8 +667,7 @@ class CpuPlatform(Platform):
+     @classmethod
+     def uses_standalone_cpu_model_runner(cls) -> bool:
+-        # Only non-x86 CPUs have a standalone no-Triton MRV2 runner.
+         from vllm.triton_utils import HAS_TRITON
+
+-        return not HAS_TRITON and cls.get_cpu_architecture() != CpuArchEnum.X86
++        return not HAS_TRITON
+
+     @classmethod

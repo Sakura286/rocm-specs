@@ -1,0 +1,89 @@
+From 38fa4dbe9a766dac8c6587a47c1587bc2fb520b1 Mon Sep 17 00:00:00 2001
+From: HNO3Miracle <xiangao.or@isrc.iscas.ac.cn>
+Date: Tue, 29 Dec 2026 02:08:00 +0800
+Subject: [PATCH] python-mcp: use static metadata and distro dependencies
+
+[Backport note: Rebase the openRuyi patch on MCP 2.2.0. Preserve the
+Python version markers and package the matching mcp_types sources in
+the same wheel, without a VCS lookup in the offline build.]
+---
+ pyproject.toml | 59 ++++++++++++++++++++++----------------------------
+ 1 file changed, 26 insertions(+), 33 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 536ef52..fc303e3 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -2,3 +2,3 @@
+ name = "mcp"
+-dynamic = ["version", "dependencies"]
++version = "2.2.0"
+ description = "Model Context Protocol SDK"
+@@ -26,2 +26,23 @@ classifiers = [
+ ]
++dependencies = [
++    # anyio < 4.10 triggers a compile-time SyntaxWarning on Python 3.14 (PEP 765,
++    # "'return' in a 'finally' block"); for stdio servers it lands on the child's
++    # stderr (agronholm/anyio#816, fixed in 4.10).
++    "anyio>=4.10; python_version >= '3.14'",
++    "anyio>=4.9; python_version < '3.14'",
++    "httpx2>=2.5.0",
++    "pydantic>=2.12.0",
++    "starlette>=0.48.0; python_version >= '3.14'",
++    "starlette>=0.27; python_version < '3.14'",
++    "python-multipart>=0.0.9",
++    "sse-starlette>=3.0.0",
++    "uvicorn>=0.31.1; sys_platform != 'emscripten'",
++    "jsonschema>=4.20.0",
++    "pywin32>=311; sys_platform == 'win32'",
++    "pyjwt[crypto]>=2.10.1",
++    "typing-extensions>=4.13.0",
++    "typing-inspection>=0.4.1",
++    "opentelemetry-api>=1.28.0",
++]
++
+ [project.optional-dependencies]
+@@ -114,36 +135,5 @@ codegen = ["datamodel-code-generator==0.57.0"]
+ [build-system]
+-requires = ["hatchling", "uv-dynamic-versioning"]
++requires = ["hatchling"]
+ build-backend = "hatchling.build"
+
+-[tool.hatch.version]
+-source = "uv-dynamic-versioning"
+-
+-[tool.uv-dynamic-versioning]
+-vcs = "git"
+-style = "pep440"
+-bump = true
+-
+-[tool.hatch.metadata.hooks.uv-dynamic-versioning]
+-dependencies = [
+-    # anyio < 4.10 triggers a compile-time SyntaxWarning on Python 3.14 (PEP 765,
+-    # "'return' in a 'finally' block"); for stdio servers it lands on the child's
+-    # stderr (agronholm/anyio#816, fixed in 4.10).
+-    "anyio>=4.10; python_version >= '3.14'",
+-    "anyio>=4.9; python_version < '3.14'",
+-    "httpx2>=2.5.0",
+-    "mcp-types=={{ version }}",
+-    "pydantic>=2.12.0",
+-    "starlette>=0.48.0; python_version >= '3.14'",
+-    "starlette>=0.27; python_version < '3.14'",
+-    "python-multipart>=0.0.9",
+-    "sse-starlette>=3.0.0",
+-    "uvicorn>=0.31.1; sys_platform != 'emscripten'",
+-    "jsonschema>=4.20.0",
+-    "pywin32>=311; sys_platform == 'win32'",
+-    "pyjwt[crypto]>=2.10.1",
+-    "typing-extensions>=4.13.0",
+-    "typing-inspection>=0.4.1",
+-    "opentelemetry-api>=1.28.0",
+-]
+-
+ [project.urls]
+@@ -157,2 +147,5 @@ packages = ["src/mcp"]
+
++[tool.hatch.build.targets.wheel.force-include]
++"src/mcp-types/mcp_types" = "mcp_types"
++
+ [tool.pyright]

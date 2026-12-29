@@ -1,0 +1,37 @@
+From 42c0fb7ef3dbc92459f7a28ed530a658b47fd72e Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 02:23:47 +0800
+Subject: [PATCH] Resolve hf-xet 1.8.0 against the offline openRuyi registry
+
+The sdist omits git_xet. Keep the existing pprof release for the
+optional profiling feature resolved by Cargo metadata. The Xet client
+uses DisplayFromStr, available in the packaged serde_with 3.20.
+Retain the default Rustls transport and the Python extension.
+---
+ Cargo.toml        | 4 +---
+ hf_xet/Cargo.toml | 2 +-
+ 2 files changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/Cargo.toml b/Cargo.toml
+index 0fad718..5eb8567 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -10,4 +10,2 @@ members = [
+
+-    # Top-level crates (not published as packages)
+-    "git_xet",
+ ]
+@@ -100,3 +98,3 @@ serde_json = "1"
+ serde_repr = "0.1"
+-serde_with = { version = "3.24", default-features = false }
++serde_with = { version = "3.20", default-features = false }
+ sha2 = "0.11"
+diff --git a/hf_xet/Cargo.toml b/hf_xet/Cargo.toml
+index b3b71d0..72e604d 100644
+--- a/hf_xet/Cargo.toml
++++ b/hf_xet/Cargo.toml
+@@ -17,3 +17,3 @@ xet-client = { path = "../xet_client" }
+
+-pprof = { version = "0.15", features = [
++pprof = { version = "0.14", features = [
+     "flamegraph",
