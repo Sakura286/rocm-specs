@@ -4,9 +4,9 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global llvm_commit f346011a7ac59144fe085e0bc029cb24835f7a69
+%global llvm_commit 163d6a753b583aa6b216cd54da198e2769d249c6
 
-%global bootstrap_llvm_maj_ver 22
+%global bootstrap_llvm_maj_ver 23
 %global bootstrap_llvm_bindir %{_libdir}/llvm%{bootstrap_llvm_maj_ver}/bin
 
 # Build tree of the pinned LLVM/MLIR, linked into the tools.
@@ -19,15 +19,15 @@
 %define _find_debuginfo_dwz_opts %{nil}
 
 Name:           buddy-mlir
-Version:        0.1.4
+Version:        0.1.11
 Release:        %autorelease
 Summary:        MLIR-based compiler framework with RISC-V vector lowering passes
 License:        Apache-2.0 AND (Apache-2.0 WITH LLVM-exception OR NCSA)
 URL:            https://github.com/buddy-compiler/buddy-mlir
 VCS:            git:https://github.com/buddy-compiler/buddy-mlir.git
-#!RemoteAsset:  sha256:7f969e4f1b296a9bbb12078774e4a601078a840b8cfa866f128a22a3ce4e40f5
+#!RemoteAsset:  sha256:401f0bdc4af6beb102db583ea4df798ecc1b7ae138ac5d286f229ff0faf6322a
 Source0:        %{url}/archive/refs/tags/release/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
-#!RemoteAsset:  sha256:d5e5a0b206ac7ff12b0deef16b5b3d289d9b6d151a8c4f2f35fc97588d149118
+#!RemoteAsset:  sha256:de6cf2e6193f3cc99d8292ce0cebd055aa6e849a7e23a0243d7a9be02e0a7e8b
 Source1:        https://github.com/RuyiAI-Stack/llvm-project/archive/%{llvm_commit}/llvm-project-%{llvm_commit}.tar.gz
 BuildSystem:    cmake
 
