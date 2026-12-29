@@ -4,11 +4,12 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-%global commit        0b7d66eb8fc40607ef014e05e4927dffa11d0b03
-%global shortcommit   %(c=%{commit}; echo ${c:0:7})
+%global commit        23984e73683976e956a75339c8a0ee0881e18d0f
+%global shortcommit   %{sub %{commit} 1 7}
 
 %global srcname       tilelang-riscv
 %global pymodule      tilelang
+%global buddy_version 0.1.11
 
 # Submodule revisions pinned by upstream at the packaged commit.  The GitHub
 # snapshot archive ships empty submodule directories, but the CMake configure
@@ -31,15 +32,17 @@
 # libtilelang.so and libtvm.so are private, unversioned libraries inside the
 # Python package directory; do not publish them as global capabilities.
 %global __provides_exclude_from ^%{python3_sitearch}/%{pymodule}/lib/
+# libtilelang loads its sibling libtvm through $ORIGIN.
+%global __requires_exclude ^libtvm[.]so[(][)][(]64bit[)]$
 
 Name:           python-%{srcname}
-Version:        0+git20261028.%{shortcommit}
+Version:        0+git20261209.%{shortcommit}
 Release:        %autorelease
 Summary:        TileLang compiler backend for RISC-V platforms
 License:        MIT AND Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND Unlicense
 URL:            https://github.com/RuyiAI-Stack/tilelang-riscv
 VCS:            git:https://github.com/RuyiAI-Stack/tilelang-riscv.git
-#!RemoteAsset:  sha256:6362cf79ae4c4f81fdba27f9dc747cf9dc71e0df1fbe4e389da54a7c7e51f06c
+#!RemoteAsset:  sha256:b8dad63ecffc2d07f9d904862c39cea6ca583281a18582b28e0b2d7fde42a557
 Source0:        %{url}/archive/%{commit}/%{srcname}-%{commit}.tar.gz
 #!RemoteAsset:  sha256:07b180fed34044c3d6dd874087fa2e75d8cb2ee32b0b98526e7be0f3b4f88e01
 Source1:        https://github.com/TileLang/tvm/archive/%{tvm_commit}.tar.gz#/%{srcname}-tvm.tar.gz
@@ -73,7 +76,7 @@ BuildOption(check):  -e 'tilelang.lib.libtvm'
 BuildOption(check):  -e 'tilelang.language.ast*'
 BuildOption(check):  -e 'tilelang.language.parser*'
 
-BuildRequires:  buddy-mlir-llvm-devel
+BuildRequires:  buddy-mlir-llvm-devel = %{buddy_version}
 BuildRequires:  clang
 BuildRequires:  cmake
 # version_provider.py shells out to git while computing the wheel version; the
@@ -96,14 +99,14 @@ BuildRequires:  python3dist(tqdm)
 BuildRequires:  python3dist(typing-extensions)
 BuildRequires:  python3dist(z3-solver)
 
-# The RISC-V JIT path invokes mlir-opt/llc/ld.lld from the buddy-mlir tree
-# and falls back to clang on PATH.
-Requires:       buddy-mlir-llvm
-Requires:       clang
-
 Provides:       python3-%{srcname} = %{version}-%{release}
 Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
 %python_provide python3-%{srcname}
+
+# The RISC-V JIT uses buddy-opt by default and LLVM tools from its private prefix.
+Requires:       buddy-mlir%{?_isa} = %{buddy_version}
+Requires:       buddy-mlir-llvm%{?_isa} = %{buddy_version}
+Requires:       clang
 
 %patchlist
 # Fix DictAttrs.__dict__ compatibility with tvm-ffi 0.1.12.
