@@ -262,6 +262,8 @@ validation of %{name}. This is not the complete upstream Python test suite.
 2010-prune-unbundled-license-files.patch
 # Set INSTALL_RPATH so test_shim finds the PyTorch shared libraries in ../lib.
 2011-set-test-shim-install-rpath.patch
+# Adapt __builtin_amdgcn_fdot2_f32_bf16 arguments to the ROCm 7.14 clang short2 signature.
+2012-fix-amdgpu-fdot2-builtin-argument-types.patch
 
 %description
 PyTorch is a Python package that provides two high-level features:

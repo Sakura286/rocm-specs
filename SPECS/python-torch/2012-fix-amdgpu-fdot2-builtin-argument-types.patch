@@ -1,0 +1,30 @@
+From 2ff5872319eb6dd9988e41e990415fa16de25bb9 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Tue, 29 Dec 2026 17:32:03 +0800
+Subject: [PATCH] Fix AMDGPU fdot2 builtin argument types for ROCm 7.14
+
+Clang declares __builtin_amdgcn_fdot2_f32_bf16 with two V2s (short2) arguments, but mmaDequant passes bf16x2 vectors. Compiling int4mm.hip for gfx1100 with ROCm 7.14 fails with a parameter type error. Bit-cast the bf16x2 pair and ones to short2 so the builtin receives the same two 16-bit patterns.
+---
+ aten/src/ATen/native/cuda/int4mm.cu | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/aten/src/ATen/native/cuda/int4mm.cu b/aten/src/ATen/native/cuda/int4mm.cu
+index d8aeec2..c637717 100644
+--- a/aten/src/ATen/native/cuda/int4mm.cu
++++ b/aten/src/ATen/native/cuda/int4mm.cu
+@@ -1672,7 +1672,11 @@ __device__ void mmaDequant(
+           if (__builtin_amdgcn_is_invocable(__builtin_amdgcn_fdot2_f32_bf16)) {
+             const VecT<__bf16, 2> pair = {aBf16[e], aBf16[e + 1]};
+             const VecT<__bf16, 2> ones = {__bf16(1.0f), __bf16(1.0f)};
+-            rowSum = __builtin_amdgcn_fdot2_f32_bf16(pair, ones, rowSum, false);
++            rowSum = __builtin_amdgcn_fdot2_f32_bf16(
++                __builtin_bit_cast(VecT<short, 2>, pair),
++                __builtin_bit_cast(VecT<short, 2>, ones),
++                rowSum,
++                false);
+           } else {
+             rowSum += float(aBf16[e]) + float(aBf16[e + 1]);
+           }
+-- 
+2.53.0
+
