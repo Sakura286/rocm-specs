@@ -8,12 +8,12 @@
 %global srcname triton
 
 # Use the same RuyiAI LLVM commit as buddy-mlir so LLVM/MLIR versions match.
-%global llvm_commit f346011a7ac59144fe085e0bc029cb24835f7a69
-%global triton_riscv_commit 9ded1d4c19462dd13a9addef5551a4d09e7e3e97
+%global llvm_commit 163d6a753b583aa6b216cd54da198e2769d249c6
+%global triton_riscv_commit e1b77b1a1a945764a4387fffc6ac8f03325243a2
 %global triton_riscv_src triton-riscv-%{triton_riscv_commit}
-%global buddy_version 0.1.4
+%global buddy_version 0.1.11
 
-%global bootstrap_llvm_maj_ver 22
+%global bootstrap_llvm_maj_ver 23
 %global bootstrap_llvm_bindir %{_libdir}/llvm%{bootstrap_llvm_maj_ver}/bin
 
 # Build the bundled LLVM and the Triton extension with clang
@@ -32,9 +32,9 @@ URL:            https://triton-lang.org/main/index.html
 VCS:            git:https://github.com/triton-lang/triton.git
 #!RemoteAsset:  sha256:78fc9ff4403a856dce609c8529b6f341a7aaf331c2582ed7167949b40f864cd5
 Source0:        https://github.com/triton-lang/triton/archive/refs/tags/v%{version}.tar.gz#/%{srcname}-%{version}.tar.gz
-#!RemoteAsset:  sha256:d5e5a0b206ac7ff12b0deef16b5b3d289d9b6d151a8c4f2f35fc97588d149118
+#!RemoteAsset:  sha256:de6cf2e6193f3cc99d8292ce0cebd055aa6e849a7e23a0243d7a9be02e0a7e8b
 Source1:        https://codeload.github.com/RuyiAI-Stack/llvm-project/tar.gz/%{llvm_commit}#/llvm-project-%{llvm_commit}.tar.gz
-#!RemoteAsset:  sha256:b59c65078650e0cac853b5df9a5a8756f701659660ebda215a6bdede79911317
+#!RemoteAsset:  sha256:e298ec0d072c96a7127e354f39e9c4aadeb3d610c9c8e69fbfaddfe431617f91
 Source2:        https://codeload.github.com/RuyiAI-Stack/triton-riscv/tar.gz/%{triton_riscv_commit}#/%{triton_riscv_src}.tar.gz
 BuildSystem:    pyproject
 
@@ -74,15 +74,15 @@ BuildRequires:  python3dist(nanobind) >= 2.10.2
 BuildRequires:  python3dist(setuptools)
 BuildRequires:  python3dist(wheel)
 
+Provides:       python3-%{srcname} = %{version}-%{release}
+Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
+%python_provide python3-%{srcname}
+
 Requires:       buddy-mlir%{?_isa} = %{buddy_version}
 Requires:       buddy-mlir-llvm%{?_isa} = %{buddy_version}
 # CPU JIT compiles its launcher against Python headers with g++.
 Requires:       gcc-c++
 Requires:       pkgconfig(python3)
-
-Provides:       python3-%{srcname} = %{version}-%{release}
-Provides:       python3-%{srcname}%{?_isa} = %{version}-%{release}
-%python_provide python3-%{srcname}
 
 %patchlist
 # Backport LLVM/MLIR API updates for newer LLVM (plus 3.9.0 GCNBuilder fix).

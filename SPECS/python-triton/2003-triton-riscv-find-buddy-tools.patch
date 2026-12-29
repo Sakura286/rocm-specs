@@ -1,4 +1,4 @@
-From 821735ed1736240223c09186ae303cdb86ff6e23 Mon Sep 17 00:00:00 2001
+From ce21ecd45d5bef5b0e9a7d2b1fa568be4c377127 Mon Sep 17 00:00:00 2001
 From: CHEN Xuan <chenxuan@iscas.ac.cn>
 Date: Sun, 22 Nov 2026 17:33:58 +0800
 Subject: [PATCH] Find Buddy's LLVM tools for triton-riscv
@@ -12,10 +12,10 @@ The @BUDDY_LLVM_BINDIR@ placeholder is filled in during RPM %prep.
  .../backend/paths.py                                         | 5 +++++
  1 file changed, 5 insertions(+)
 
-diff --git a/triton-riscv-9ded1d4c19462dd13a9addef5551a4d09e7e3e97/backend/paths.py b/triton-riscv-9ded1d4c19462dd13a9addef5551a4d09e7e3e97/backend/paths.py
+diff --git a/triton-riscv-e1b77b1a1a945764a4387fffc6ac8f03325243a2/backend/paths.py b/triton-riscv-e1b77b1a1a945764a4387fffc6ac8f03325243a2/backend/paths.py
 index d3ea26b..3f17c6c 100644
---- a/triton-riscv-9ded1d4c19462dd13a9addef5551a4d09e7e3e97/backend/paths.py
-+++ b/triton-riscv-9ded1d4c19462dd13a9addef5551a4d09e7e3e97/backend/paths.py
+--- a/triton-riscv-e1b77b1a1a945764a4387fffc6ac8f03325243a2/backend/paths.py
++++ b/triton-riscv-e1b77b1a1a945764a4387fffc6ac8f03325243a2/backend/paths.py
 @@ -61,6 +61,11 @@ def _get_llvm_bin_path(bin_name: str) -> str:
      if bundled := _bundled_bin_path(bin_name):
          return bundled
