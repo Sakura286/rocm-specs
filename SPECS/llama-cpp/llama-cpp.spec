@@ -84,6 +84,16 @@ BuildOption(conf):  -DGGML_BACKEND_DIR=%{_libdir}/ggml
 %ifarch x86_64
 BuildOption(conf):  -DGGML_CPU_ALL_VARIANTS=ON
 %endif
+%ifarch riscv64
+# ggml appends its own -march even with GGML_NATIVE disabled.
+%if "%{openruyi_riscv_arch}" != "-march=rva23u64"
+BuildOption(conf):  -DGGML_RVV=OFF
+BuildOption(conf):  -DGGML_RV_ZFH=OFF
+BuildOption(conf):  -DGGML_RV_ZVFH=OFF
+BuildOption(conf):  -DGGML_RV_ZICBOP=OFF
+BuildOption(conf):  -DGGML_RV_ZIHINTPAUSE=OFF
+%endif
+%endif
 %if %{with rocm}
 BuildOption(conf):  -DGGML_HIP=ON
 BuildOption(conf):  -DCMAKE_HIP_COMPILER=%{rocmllvm_bindir}/clang++
