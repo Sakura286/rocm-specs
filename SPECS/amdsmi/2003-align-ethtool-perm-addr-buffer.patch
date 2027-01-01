@@ -1,0 +1,32 @@
+From a94fc85fb1ba33212f21c9fbcba5f3762fe86905 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Fri, 1 Jan 2027 23:53:32 +0800
+Subject: [PATCH] amdsmi: align the permanent address ioctl buffer
+
+Casting a byte vector to ethtool_perm_addr triggers -Werror=cast-align
+when building for RVA20. Use aligned stack storage and placement new
+to construct the header, retaining the six bytes of zero-initialized
+storage for its flexible array member.
+---
+ src/nic/ai-nic/amdsmi_unified/src/smi_nic.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/nic/ai-nic/amdsmi_unified/src/smi_nic.cpp b/src/nic/ai-nic/amdsmi_unified/src/smi_nic.cpp
+index 755e946..6d73cba 100644
+--- a/src/nic/ai-nic/amdsmi_unified/src/smi_nic.cpp
++++ b/src/nic/ai-nic/amdsmi_unified/src/smi_nic.cpp
+@@ -33,4 +33,5 @@
+ #include <iomanip>
+ #include <memory>
++#include <new>
+ #include <sstream>
+ #include <string>
+@@ -523,6 +524,6 @@ std::optional<std::string> SmiNic::perm_address() const {
+   // ethtool_perm_addr has a flexible array member data[], so we must
+   // allocate extra space beyond the struct header for the address bytes.
+-  std::vector<uint8_t> buf(sizeof(struct ethtool_perm_addr) + addr_len, 0);
+-  auto* permaddr = reinterpret_cast<struct ethtool_perm_addr*>(buf.data());
++  alignas(ethtool_perm_addr) unsigned char buf[sizeof(ethtool_perm_addr) + addr_len]{};
++  auto* permaddr = new (buf) ethtool_perm_addr{};
+   permaddr->cmd = ETHTOOL_GPERMADDR;
+   permaddr->size = addr_len;

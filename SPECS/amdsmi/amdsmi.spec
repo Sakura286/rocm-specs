@@ -59,6 +59,8 @@ Requires:       python3dist(pyyaml)
 # libamd_smi.so may lack ESMI symbols; the generated ctypesgen wrapper
 # binds them eagerly at import — patch it to lazy-load them instead
 2002-Tolerate-missing-CPU-E-SMI-symbols.patch
+# Downstream fix for -Wcast-align on RVA20 in the permanent address ioctl
+2003-align-ethtool-perm-addr-buffer.patch
 
 %global _description %{expand:
 The AMD System Management Interface Library, or AMD SMI library, is a C
