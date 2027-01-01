@@ -1,3 +1,4 @@
 <multibuild>
   <package>rocm</package>
+  <package>vulkan</package>
 </multibuild>
