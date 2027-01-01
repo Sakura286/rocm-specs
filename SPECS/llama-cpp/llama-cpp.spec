@@ -51,11 +51,25 @@ Name:           llama-cpp
 Version:        1.2.0
 Release:        %autorelease
 Summary:        LLM inference in C/C++
+%if %{with vulkan}
+License:        MIT AND Apache-2.0 AND Unlicense AND BSD-2-Clause AND BSD-3-Clause AND AML-glslang AND MIT-Khronos-old AND (GPL-3.0-or-later WITH Bison-exception-2.2)
+%else
 License:        MIT AND Apache-2.0 AND Unlicense
+%endif
 URL:            https://github.com/ggml-org/llama.cpp
 VCS:            git:https://github.com/ggml-org/llama.cpp.git
 #!RemoteAsset:  sha256:37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
+# Match ggml/src/ggml-vulkan/cmake/shaderc/sources.json. The system glslang
+# lacks GL_EXT_cooperative_matrix_maintenance1, required by gated_delta_net_cm.
+#!RemoteAsset:  sha256:b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f
+Source1:        https://github.com/google/shaderc/archive/b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc.tar.gz
+#!RemoteAsset:  sha256:907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312
+Source2:        https://github.com/KhronosGroup/glslang/archive/e1b562a8bed273a02f30b59b66a5d499793cede5.tar.gz
+#!RemoteAsset:  sha256:82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00
+Source3:        https://github.com/KhronosGroup/SPIRV-Tools/archive/ef96ed763b43b59b33b31b362f09a02b729fa1c9.tar.gz
+#!RemoteAsset:  sha256:392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0
+Source4:        https://github.com/KhronosGroup/SPIRV-Headers/archive/04fd3caa1e8267e4d95c806cad901181728e1006.tar.gz
 BuildSystem:    cmake
 
 %if %{with rocm}
@@ -102,6 +116,7 @@ BuildOption(conf):  -DAMDGPU_TARGETS=%{rocm_gpu_list_default}
 %endif
 %if %{with vulkan}
 BuildOption(conf):  -DGGML_VULKAN=ON
+BuildOption(conf):  -DGGML_VULKAN_SHADERC_SOURCE_DIR=%{_builddir}/%{buildsubdir}/shaderc
 %endif
 BuildOption(check):  --exclude-regex '%{ctest_exclude}'
 
@@ -131,7 +146,7 @@ BuildRequires:  libomp-devel
 %if %{with vulkan}
 BuildRequires:  cmake(VulkanLoader)
 BuildRequires:  pkgconfig(SPIRV-Headers)
-BuildRequires:  shaderc
+BuildRequires:  python3
 %endif
 
 # For multimodel AI
@@ -171,6 +186,22 @@ developing applications against llama.cpp and ggml.
 # Rename cpp-httplib LICENSE to avoid colliding with top-level LICENSE
 cp vendor/cpp-httplib/LICENSE LICENSE-cpp-httplib
 
+%if %{with vulkan}
+mkdir -p shaderc/third_party/glslang shaderc/third_party/spirv-tools shaderc/third_party/spirv-headers
+tar -xf %{SOURCE1} -C shaderc --strip-components=1
+tar -xf %{SOURCE2} -C shaderc/third_party/glslang --strip-components=1
+tar -xf %{SOURCE3} -C shaderc/third_party/spirv-tools --strip-components=1
+tar -xf %{SOURCE4} -C shaderc/third_party/spirv-headers --strip-components=1
+cp shaderc/LICENSE LICENSE-shaderc
+cp shaderc/third_party/glslang/LICENSE.txt LICENSE-glslang
+cp shaderc/third_party/spirv-tools/LICENSE LICENSE-spirv-tools
+cp shaderc/third_party/spirv-headers/LICENSE LICENSE-spirv-headers
+
+%build -p
+# Shaderc is a nested CMake build and does not inherit Ninja's job limit.
+export CMAKE_BUILD_PARALLEL_LEVEL="$RPM_BUILD_NCPUS"
+%endif
+
 %check -a
 # Smoke-test the newly built CLI
 LD_LIBRARY_PATH=%{_vpath_builddir}/bin %{_vpath_builddir}/bin/llama-cli --version
@@ -178,6 +209,9 @@ LD_LIBRARY_PATH=%{_vpath_builddir}/bin %{_vpath_builddir}/bin/llama-cli --versio
 %files
 %doc README.md
 %license LICENSE LICENSE-cpp-httplib licenses/LICENSE-jsonhpp
+%if %{with vulkan}
+%license LICENSE-shaderc LICENSE-glslang LICENSE-spirv-tools LICENSE-spirv-headers
+%endif
 %{_bindir}/llama*
 %{_libdir}/ggml/
 %{_libdir}/libggml*.so.*
