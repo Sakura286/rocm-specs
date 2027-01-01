@@ -1,0 +1,92 @@
+From bd57bd9bd49facf0966f30f5bc4f0ffba02f1783 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Sat, 2 Jan 2027 00:55:22 +0800
+Subject: [PATCH] tensilelite: bound assembly recovery and return only kernel
+ metadata
+
+A ROCisa worker died in KernelWriter.kernelBody while formatting assembly
+for one of 130860 kernels on riscv64. Bound the work lost to one batch
+and replay at most once for a worker SIGSEGV. Each batch rewrites its own
+assembly and object files. Never link after a second failure.
+
+writeAssembly already constructs KernelMinResult. Return it after assembly
+instead of serializing every source back to the parent. This also avoids
+compressing and immediately decompressing the source in the same worker.
+The final code object compression setting is unchanged.
+---
+ .../Tensile/TensileCreateLibrary/Run.py       | 40 ++++++++++++++-----
+ 1 file changed, 30 insertions(+), 10 deletions(-)
+
+diff --git a/tensilelite/Tensile/TensileCreateLibrary/Run.py b/tensilelite/Tensile/TensileCreateLibrary/Run.py
+index d6c844e..a7fc040 100644
+--- a/tensilelite/Tensile/TensileCreateLibrary/Run.py
++++ b/tensilelite/Tensile/TensileCreateLibrary/Run.py
+@@ -555,6 +555,31 @@ def writeSolutionsAndKernels(
+     return codeObjectFiles, numKernels
+
+
++def _generateAssemblyKernels(generate, kernels):
++    from joblib.externals.loky.process_executor import TerminatedWorkerError
++
++    # Each kernel writes its own .s and .o. Commit only complete, ordered
++    # batches so a lost worker never leaves holes in the library metadata.
++    batchSize = 2048
++    results = []
++    retried = False
++    for start in range(0, len(kernels) or 1, batchSize):
++        batch = kernels[start:start + batchSize]
++        message = f"Generating assembly kernels [{start}:{start + len(batch)}] of {len(kernels)}"
++        try:
++            completed = ParallelMap2(generate, batch, message, multiArg=False)
++        except TerminatedWorkerError as exc:
++            # A fresh loky pool may recover from a transient ROCisa crash.
++            # Allow one replay per library and propagate all other failures.
++            if retried or "SIGSEGV" not in str(exc):
++                raise
++            retried = True
++            print(f"{message}: retrying this batch once after {exc}", flush=True)
++            completed = ParallelMap2(generate, batch, message, multiArg=False)
++        results.extend(completed)
++    return results
++
++
+ def writeSolutionsAndKernelsTCL(
+     outputPath,
+     asmToolchain,
+@@ -613,14 +638,12 @@ def writeSolutionsAndKernelsTCL(
+     outOptions = rocisa.rocIsa.getInstance().getOutputOptions()
+     outOptions.outputNoComment = not disableAsmComments
+
+-    memcompress = len(uniqueAsmKernels) > 10000
+     unaryProcessKernelSource = functools.partial(
+         processKernelSource,
+         kernelWriterAssembly,
+         rocisa.rocIsa.getInstance().getData(),
+         outOptions,
+         splitGSU,
+-        compress = memcompress,
+     )
+
+     unaryWriteAssembly = functools.partial(writeAssembly, assemblyTmpPath)
+@@ -628,16 +651,13 @@ def writeSolutionsAndKernelsTCL(
+         def composed_function(kernel):
+             processed_kernel = unaryProcessKernelSource(kernel)
+             written_kernel = unaryWriteAssembly(processed_kernel)
+-            assembled_kernel = assemble(written_kernel)
+-            return processed_kernel
++            # The source is consumed in this worker. Only KernelMinResult is
++            # needed by passPostKernelInfoToLibrary in the parent process.
++            return assemble(written_kernel)
+         return composed_function
+
+-    results = ParallelMap2(
+-        compose(unaryAssemble, unaryWriteAssembly, unaryProcessKernelSource),
+-        uniqueAsmKernels,
+-        "Generating assembly kernels",
+-        multiArg=False,
+-        return_as="list"
++    results = _generateAssemblyKernels(
++        compose(unaryAssemble, unaryWriteAssembly, unaryProcessKernelSource), uniqueAsmKernels
+     )
+
+     buildAssemblyCodeObjectFiles(

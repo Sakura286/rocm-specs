@@ -81,6 +81,8 @@ BuildRequires:  python3dist(joblib)
 BuildRequires:  python3dist(nanobind)
 BuildRequires:  python3dist(numpy)
 BuildRequires:  python3dist(packaging)
+# Let loky reap the failed process pool without relying on pgrep.
+BuildRequires:  python3dist(psutil)
 BuildRequires:  python3dist(pyyaml)
 BuildRequires:  python3dist(setuptools)
 BuildRequires:  rocm-cmake
@@ -124,6 +126,8 @@ algorithmic implementations and heuristics.
 # Export hip::host in hipblaslt-config.cmake so C++ consumers get
 # __HIP_PLATFORM_AMD__ and HIP include paths without pulling in hip::device.
 2005-hipblaslt-export-hip-host.patch
+# Keep assembly metadata small and bound recovery after a ROCisa worker crash.
+2006-tensilelite-bound-assembly-worker-recovery.patch
 
 %description
 %{_description}
