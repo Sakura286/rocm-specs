@@ -126,8 +126,8 @@ algorithmic implementations and heuristics.
 # Export hip::host in hipblaslt-config.cmake so C++ consumers get
 # __HIP_PLATFORM_AMD__ and HIP include paths without pulling in hip::device.
 2005-hipblaslt-export-hip-host.patch
-# Keep assembly metadata small and bound recovery after a ROCisa worker crash.
-2006-tensilelite-bound-assembly-worker-recovery.patch
+# Return only kernel metadata so the parent does not retain assembly sources.
+2006-tensilelite-return-minimal-kernel-results.patch
 
 %description
 %{_description}

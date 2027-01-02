@@ -1,0 +1,23 @@
+From 7383bb84dcd80bcc683434b0375dcfa4726b9191 Mon Sep 17 00:00:00 2001
+From: CHEN Xuan <chenxuan@iscas.ac.cn>
+Date: Sat, 2 Jan 2027 09:31:44 +0800
+Subject: [PATCH] tensilelite: return minimal kernel results after assembly
+
+The assembly step already returns KernelMinResult with the occupancy
+and math clocks consumed by passPostKernelInfoToLibrary. Returning
+the earlier KernelCodeGenResult keeps every assembly source in the
+parent process until the library is built. Return the existing
+assembly result to avoid transferring and retaining these sources.
+---
+ tensilelite/Tensile/TensileCreateLibrary/Run.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tensilelite/Tensile/TensileCreateLibrary/Run.py b/tensilelite/Tensile/TensileCreateLibrary/Run.py
+index d6c844e..436d5a2 100644
+--- a/tensilelite/Tensile/TensileCreateLibrary/Run.py
++++ b/tensilelite/Tensile/TensileCreateLibrary/Run.py
+@@ -631,3 +631,3 @@ def writeSolutionsAndKernelsTCL(
+             assembled_kernel = assemble(written_kernel)
+-            return processed_kernel
++            return assembled_kernel
+         return composed_function
